@@ -4,10 +4,10 @@ import { createWalletClient, createPublicClient, http, parseAbi, getAddress } fr
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts'
 import { celo } from 'viem/chains'
 import { withAttribution } from '@celo/attribution-tags'
-const BK = '/workspace/secrets/celo_testbuyer_key.hex'
+const BK = (process.env.KEY_FILE ?? 'celo_testbuyer_key.hex')
 if (!existsSync(BK)) { writeFileSync(BK, generatePrivateKey()); chmodSync(BK, 0o600) }
 const buyer = privateKeyToAccount(readFileSync(BK, 'utf8').trim() as `0x${string}`)
-const raw = readFileSync('/workspace/secrets/celo_key.hex', 'utf8').trim()
+const raw = readFileSync((process.env.KEY_FILE ?? 'celo_key.hex'), 'utf8').trim()
 const agent = privateKeyToAccount((raw.startsWith('0x') ? raw : `0x${raw}`) as `0x${string}`)
 const USDT = getAddress('0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e')
 const abi = parseAbi(['function transfer(address,uint256) returns (bool)', 'function balanceOf(address) view returns (uint256)'])
