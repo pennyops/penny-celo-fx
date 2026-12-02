@@ -10,7 +10,7 @@ const API = 'https://api.textilecredit.com/v2'
 const SELL = getAddress(process.env.SELL ?? '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e')
 const BUY = getAddress(process.env.BUY ?? '0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D')
 const AMT = process.env.AMT ?? '1100000'
-const raw = readFileSync('/workspace/secrets/celo_key.hex', 'utf8').trim()
+const raw = readFileSync((process.env.KEY_FILE ?? 'celo_key.hex'), 'utf8').trim()
 const acct = privateKeyToAccount((raw.startsWith('0x') ? raw : `0x${raw}`) as `0x${string}`)
 const body = { chainId: 42220, sellToken: SELL, buyToken: BUY, sellAmount: AMT }
 const post = async (p: string, b: object) => { const r = await fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json() as any } }
