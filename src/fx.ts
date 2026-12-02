@@ -26,7 +26,15 @@ const routes = {
   'GET /api/quote': {
     accepts: [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
       price: { amount: PRICE, asset: NET.usdc, extra: { name: 'USDC', version: '2' } } },
-      ...(MAINNET ? [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO, price: `${Number(PRICE) / 1e6} USDT` }] : [])],
+      ...(MAINNET ? [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO, price: `${Number(PRICE) / 1e6} USDT` },
+        // Local-currency pricing (Permit2, 18 decimals): ~0.001 USD each at Textile rates.
+        { scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
+          price: { amount: process.env.PRICE_WARS ?? '2000000000000000000', asset: '0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D',
+            extra: { name: 'Peso Argentino', version: '1', assetTransferMethod: 'permit2' } } },
+        { scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
+          price: { amount: process.env.PRICE_WBRL ?? '6000000000000000', asset: '0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0',
+            extra: { name: 'Real Brasile\u00f1o', version: '1', assetTransferMethod: 'permit2' } } }] : [])],
+    ...(MAINNET ? { extensions: { eip2612GasSponsoring: { info: { description: 'The facilitator sponsors the EIP-2612 permit to Permit2.', version: '1' } } } } : {}),
     description: 'Live FX quote between two currencies (stablecoins, local fiat stablecoins, CELO) from the Textile tickers feed. Query: from, to, amount.',
     mimeType: 'application/json',
   },
