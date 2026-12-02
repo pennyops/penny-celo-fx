@@ -7,8 +7,8 @@ const FROM = getAddress('0xA80e8bE67A82b09FDC2cA68b06a140a7b4952359')
 const TO = getAddress('0xC766D0De525d2e39c1b21D2062E57D47cA4d2127')
 const AMT = process.env.AMT ?? '1500000'
 const cands: string[] = []
-try { cands.push(readFileSync('/workspace/secrets/base_key.hex', 'utf8').trim()) } catch {}
-try { const j = JSON.parse(readFileSync('/workspace/secrets/evm_wallet.json', 'utf8')); for (const v of Object.values(j)) if (typeof v === 'string' && /^(0x)?[0-9a-fA-F]{64}$/.test(v)) cands.push(v) } catch {}
+try { cands.push(readFileSync((process.env.KEY_FILE ?? 'base_key.hex'), 'utf8').trim()) } catch {}
+try { const j = JSON.parse(readFileSync((process.env.KEY_FILE ?? 'evm_wallet.json'), 'utf8')); for (const v of Object.values(j)) if (typeof v === 'string' && /^(0x)?[0-9a-fA-F]{64}$/.test(v)) cands.push(v) } catch {}
 const acct = cands.map(k => privateKeyToAccount((k.startsWith('0x') ? k : `0x${k}`) as `0x${string}`)).find(a => a.address === FROM)
 if (!acct) { console.log('no key for', FROM); process.exit(1) }
 const q = await (await fetch('https://api.relay.link/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
