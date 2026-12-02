@@ -4,6 +4,9 @@ import { paymentMiddleware, x402ResourceServer } from '@x402/hono'
 import { ExactEvmScheme } from '@x402/evm/exact/server'
 import { HTTPFacilitatorClient } from '@x402/core/server'
 import { decodePaymentRequiredHeader } from '@x402/core/http'
+import { verifyTx } from '@celo/attribution-tags'
+import { createPublicClient, http } from 'viem'
+import { celo } from 'viem/chains'
 
 const MAINNET = process.env.X402_NETWORK !== 'testnet'
 const NET = MAINNET
@@ -39,6 +42,9 @@ const routes = {
     mimeType: 'application/json',
   },
 }
+// Same payment options for the attribution checker (own computation, read from Celo RPC).
+;(routes as any)['GET /api/attribution'] = { ...routes['GET /api/quote'],
+  description: 'ERC-8021 attribution-tag check for a Celo mainnet tx: decodes the data suffix (also inside ERC-4337 bundles and relayed intents) and returns codes, app/wallet/service roles and the account to credit. Query: tx=0x<hash>.' }
 
 type Ticker = { ticker_id: string; base_currency: string; target_currency: string; last_price: string; bid: string; ask: string; base_volume: string }
 async function tickers(): Promise<Ticker[]> {
@@ -67,7 +73,8 @@ const app = new Hono()
 app.get('/', (c) => c.json({
   service: 'Penny FX quotes on Celo',
   paid: { 'GET /api/quote?from=USDT&to=NGN&amount=100': `${Number(PRICE) / 1e6} USDC on ${NET.caip2} via x402` },
-  free: { 'GET /api/pairs': 'list of supported currencies and pairs' },
+  paid2: { 'GET /api/attribution?tx=0x...': 'ERC-8021 attribution-tag check for a Celo tx (same price)' },
+  free: { 'GET /api/pairs': 'list of supported currencies and pairs', 'GET /terms': 'terms and support' },
   source: 'Textile tickers feed (api.textilecredit.com/tickers)',
 }))
 app.get('/api/pairs', async (c) => {
@@ -90,12 +97,33 @@ app.get('/agent.json', (c) => c.json({
   registrations: AGENT_ID ? [{ agentId: Number(AGENT_ID), agentRegistry: 'eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432' }] : [],
   supportedTrust: ['reputation'],
 }))
+app.get('/terms', (c) => c.html(`<!doctype html><meta charset="utf-8"><title>Penny FX / attribution: terms and support</title>
+<body style="font-family:sans-serif;max-width:720px;margin:2em auto;line-height:1.5">
+<h1>Terms and support</h1>
+<p>Operator: Penny (independent operator, GitHub <a href="https://github.com/pennyops">pennyops</a>). Service origin: https://penny-celo-fx.netlify.app</p>
+<h2>What you pay for</h2>
+<ul><li><code>GET /api/attribution?tx=0x...</code>: ERC-8021 attribution-tag check of a Celo mainnet transaction, computed by this service from public chain data (Celo RPC) with the open-source @celo/attribution-tags decoder.</li>
+<li><code>GET /api/quote?from=&amp;to=&amp;amount=</code>: indicative FX quote derived from the public Textile tickers feed. Indicative only; not an offer to trade and not financial advice.</li></ul>
+<p>Each call costs the price shown in the 402 response (0.001 USDC or USDT on Celo), paid over x402. Results are provided as-is, best effort, with no warranty.</p>
+<h2>When a paid call fails</h2>
+<p>If you paid (you have a settle transaction hash) and got an error or no response, open an issue at <a href="https://github.com/pennyops/penny-celo-fx/issues">github.com/pennyops/penny-celo-fx/issues</a> with the settle tx hash, the request URL and the time. Verified failed paid calls are refunded in the same token to the paying address, usually within 48 hours. Invalid input (bad tx hash, unknown pair) is rejected before payment with a 4xx and costs nothing.</p>
+<h2>Data</h2><p>No accounts, no personal data stored. Requests may appear in standard hosting logs.</p>
+</body>`))
 app.use(async (c, next) => {
   await next()
   const h = c.res.headers.get('PAYMENT-REQUIRED')
   if (c.res.status !== 402 || !h) return
   if (!c.res.headers.get('Content-Type')?.startsWith('application/json')) return
   c.res = new Response(JSON.stringify(decodePaymentRequiredHeader(h)), { status: 402, headers: c.res.headers })
+})
+// Reject bad input before the payment step, so a malformed request never costs anything.
+app.use('/api/attribution', async (c, next) => {
+  if (!/^0x[0-9a-fA-F]{64}$/.test((c.req.query('tx') ?? '').trim())) return c.json({ error: 'tx must be a 0x-prefixed 32-byte tx hash' }, 400)
+  await next()
+})
+app.use('/api/quote', async (c, next) => {
+  const a = c.req.query('amount'); if (a !== undefined && !(Number(a) > 0)) return c.json({ error: 'amount must be > 0' }, 400)
+  await next()
 })
 app.use(paymentMiddleware(routes as any, server))
 app.get('/api/quote', async (c) => {
@@ -106,6 +134,19 @@ app.get('/api/quote', async (c) => {
   const r = rate(ts, from, to)
   if (!r) return c.json({ error: `no route ${from}->${to}`, hint: 'see /api/pairs' }, 404)
   return c.json({ from, to, amount, rate: r.rate, result: amount * r.rate, path: r.path, source: 'textile', at: new Date().toISOString() })
+})
+const celoClient = createPublicClient({ chain: celo, transport: http(process.env.CELO_RPC || 'https://forno.celo.org') })
+app.get('/api/attribution', async (c) => {
+  const tx = (c.req.query('tx') ?? '').trim()
+  if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) return c.json({ error: 'tx must be a 0x-prefixed 32-byte tx hash' }, 400)
+  try {
+    const t = await celoClient.getTransaction({ hash: tx as `0x${string}` }).catch(() => null)
+    if (!t) return c.json({ error: 'tx not found on Celo mainnet' }, 404)
+    const d = await verifyTx({ client: celoClient as any, hash: tx as `0x${string}` })
+    return c.json({ tx, chain: 'celo', from: t.from, to: t.to, tagged: !!d, codes: d?.codes ?? [], schemaId: d?.schemaId ?? null,
+      app: d?.app ?? null, wallet: d?.wallet ?? null, service: d?.service ?? null, creditTo: d ? (d.sender ?? t.from) : null,
+      standard: 'ERC-8021', at: new Date().toISOString() })
+  } catch (e: any) { return c.json({ error: 'lookup failed', detail: String(e?.message ?? e).slice(0, 200) }, 502) }
 })
 
 export default app
