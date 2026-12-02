@@ -1,0 +1,3 @@
+/  /.netlify/functions/fx  200
+/agent.json  /.netlify/functions/fx/agent.json  200
+/api/*  /.netlify/functions/fx/api/:splat  200

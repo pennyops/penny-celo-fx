@@ -1,0 +1,1 @@
+{"name":"celo-fx-quote","version":"0.1.0","private":true,"type":"module","dependencies":{"@celo/attribution-tags":"^0.7.0","@x402/core":"2.27.0","@x402/evm":"2.27.0","@x402/fetch":"^2.27.0","@x402/hono":"2.27.0","hono":"^4","viem":"^2"},"devDependencies":{"esbuild":"0.24.0"}}
