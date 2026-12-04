@@ -4,6 +4,8 @@
 
 Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, ARS, MXN, COP, ZAR, IDR, ...), priced from live Textile rates. Built for agents: one HTTP call, paid per request over x402, no account or API key needed.
 
+Why it helps: an agent that needs a local-currency price normally signs up for an FX data API and manages a key. Here it pays per quote (0.001 USDC/USD₮, or 2 wARS) with no account. When the agent itself converts on Textile FX, the protocol fee on each of its swaps was 0.02% (0.35 wARS on a 1,750 wARS sale, 0.00022 USD₮ on a 1.1 USD₮ buy), settled in one Celo transaction; `node evidence/verify.mjs` shows those transfers.
+
 - Live: https://penny-celo-fx.netlify.app/
 - Demo video (2 min): https://penny-celo-fx.netlify.app/demo.mp4
 - Terms and support: https://penny-celo-fx.netlify.app/terms
