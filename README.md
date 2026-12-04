@@ -1,5 +1,7 @@
 # Penny FX Quote (Celo, x402)
 
+[![test](https://github.com/pennyops/penny-celo-fx/actions/workflows/test.yml/badge.svg)](https://github.com/pennyops/penny-celo-fx/actions/workflows/test.yml)
+
 Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, ARS, MXN, COP, ZAR, IDR, ...), priced from live Textile rates. Built for agents: one HTTP call, paid per request over x402, no account or API key needed.
 
 - Live: https://penny-celo-fx.netlify.app/
@@ -107,7 +109,7 @@ npm install
 npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
 ```
 
-Tests (Node 23+): `npm test` runs 13 tests: the wARS market guard, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
+Tests (Node 23.6+): `npm test` runs 13 tests (also on every push in GitHub Actions, together with `npm audit --omit=dev`, which reports 0 vulnerabilities): the wARS market guard, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
 
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
