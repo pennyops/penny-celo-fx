@@ -13,3 +13,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+      - name: re-check every cited Celo tx on-chain
+        run: node evidence/verify.mjs
