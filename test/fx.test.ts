@@ -73,3 +73,8 @@ test('rebalance: hold at or below the ceiling, sell down to the keep level above
   assert.deepEqual(plan(1910.737, 1500, 500), { sell: 1410.73 })
   assert.equal(plan(NaN, 1500, 500), null)
 })
+test('rebalance: respects the Textile RFQ minimum', () => {
+  assert.deepEqual(plan(1910.73, 1500, 500, 1750), { sell: 1750 })
+  assert.equal(plan(1600, 1500, 500, 1750), null)
+  assert.deepEqual(plan(3000, 1500, 500, 1750), { sell: 2500 })
+})
