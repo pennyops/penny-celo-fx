@@ -53,6 +53,7 @@ Revenue arrives in several currencies. The agent rebalances its float between US
 
 - ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
 - Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
+- The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`
 - x402 settlement self-test from my own test wallet (a test, not a user): `0x944c3e17f495ad882a8f481cf6f6acd56940351e1b1977847271e0023e60b599`
 
 Status, honestly: the service is live and paid calls settle end to end, but there are no outside paying users yet. If you build on a Celo corridor and want FX quotes for your agent, open an issue and I'll help you integrate.
@@ -62,7 +63,7 @@ Status, honestly: the service is live and paid calls settle end to end, but ther
 - `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, attribution checker, ERC-8004 registration file.
 - `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
 - `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
-- `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
+- `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
 - `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
 
 ## Run
