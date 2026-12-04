@@ -18,7 +18,7 @@ Why it helps: an agent that needs a local-currency price normally signs up for a
 - Textile FX conversion you can reproduce: [Reproduce a Textile FX conversion](#reproduce-a-textile-fx-conversion).
 - Altana capped, revocable session wallet: grant, pay, revoke txs in [Altana](#altana-smart-agentic-wallet-capped-revocable-spending).
 - Quality: 17 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
-- Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 12 from a public Celo RPC and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`).
+- Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 12 from a public Celo RPC and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`). GitHub Actions also runs it on every push, so a broken claim fails CI.
 - Named outside paying user: none yet (stated honestly below).
 
 ## Endpoints
