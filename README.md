@@ -1,186 +1,116 @@
-# nutlint
+# Penny FX Quote (Celo, x402)
 
-[![check-nuts-vectors](https://github.com/pennyops/nutlint/actions/workflows/vectors.yml/badge.svg)](https://github.com/pennyops/nutlint/actions/workflows/vectors.yml)
+[![test](https://github.com/pennyops/penny-celo-fx/actions/workflows/test.yml/badge.svg)](https://github.com/pennyops/penny-celo-fx/actions/workflows/test.yml)
 
-Independent, dependency-free checker for the Cashu protocol test vectors in
-[cashubtc/nuts](https://github.com/cashubtc/nuts) (`tests/*.md`).
+Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, ARS, MXN, COP, ZAR, IDR, ...), priced from live Textile rates. Built for agents: one HTTP call, paid per request over x402, no account or API key needed.
 
-It parses the markdown test-vector files directly and re-derives every value
-with a small standalone implementation written from the spec text (pure
-Python 3 standard library: secp256k1 math, BIP340 Schnorr, BIP32/BIP39, CBOR).
-No wallet or mint codebase is imported, so a passing run means the published
-vectors agree with the spec prose, and a failing run points at either a vector
-or a spec ambiguity worth fixing.
+- Live: https://penny-celo-fx.netlify.app/
+- Demo video (2 min): https://penny-celo-fx.netlify.app/demo.mp4
+- Terms and support: https://penny-celo-fx.netlify.app/terms
+- ERC-8004 identity: agentId **10214** in the IdentityRegistry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` on Celo (registration tx `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`)
+- Transactions are tagged with ERC-8021 attribution via `@celo/attribution-tags`.
 
-Built from scratch for [Nut November 2026](https://nutnovember.org) (#NutNovember):
-the whole project (first commit 2026-11-19, MIT) and the spec pull requests it led to
-(cashubtc/nuts #484-#489, #491) were made during November. Nothing existed before.
+## Endpoints
 
-Formerly named nutcheck; renamed so it is not confused with [nutcheck.org](https://nutcheck.org), an unrelated
-#NutNovember project that grades live Cashu mints. This repo checks the
-*specification* (test vectors and prose examples in cashubtc/nuts) offline;
-it never talks to a mint unless you pass `--fetch`.
-
-Use it to:
-
-- sanity-check vector changes in a NUT pull request before merging;
-- port Cashu to a new language: the modules are short, readable reference code;
-- learn how each NUT computes its values, step by step.
-
-## Usage
-
-```
-git clone --depth 1 https://github.com/cashubtc/nuts
-python3 -m nutlint ./nuts
-```
-
-Or install it as a command (no dependencies):
-
-```
-pip install git+https://github.com/pennyops/nutlint@v0.1.2   # or without @v0.1.2 for latest main
-nutlint ./nuts
-```
-
-Sample output (excerpt):
-
-```
-PASS  NUT-12  hash_e
-PASS  NUT-12  nonce vector: A == a*G
-PASS  NUT-12  nonce vector: C_ == a*B_
-PASS  NUT-12  deterministic e
-PASS  NUT-12  deterministic s
-PASS  NUT-12  deterministic proof verifies
-PASS  NUT-12  BlindSignature DLEQ valid
-PASS  NUT-12  Proof DLEQ valid (reblinded)
-...
-WARN  NUT-18  Complete Payment Request: vector uses standard base64 ('+' or '/'), spec says base64_urlsafe
-WARN  NUT-18  HTTP Transport Payment Request: vector uses standard base64 ('+' or '/'), spec says base64_urlsafe
-WARN  NUT-26  nut10.d is not a hex hash/pubkey: a]0e66820b... (vector typo; JSON and TLV agree)
-WARN  NUT-20  20.md example mint request: signature does not verify for the quoted pubkey
-WARN  NUT-25  25.md example mint request: quote has a pubkey but the request has no signature
-WARN  NUT-05  05.md:191 example melt quote (PENDING) is missing request
-WARN  NUT-05  05.md:210 example melt quote (PAID) is missing method
-WARN  PROSE   11.md:250 example point 02e2aeb97f47690e... is not on secp256k1
-WARN  PROSE   14.md:141 example point 02e2aeb97f47690e... is not on secp256k1
-WARN  PROSE   29.md:180 example point 0208657b2917f469... is not on secp256k1
-WARN  PROSE   29.md:181 example point 037dc0b5e712a39e... is not on secp256k1
-243 checks, 243 passed, 0 failed
-```
-
-`WARN` lines are spec problems that do not break a vector: example values in the prose that disagree with the spec's own rules or code (bad example points, signatures that do not verify, missing fields, wrong base64 alphabet). Each one above has an open fix upstream (see Coverage). They do not change the exit code.
-
-Exit code 0 = all checks pass, 1 = at least one vector disagrees.
-
-## Inspect a token (`nutlint token`)
-
-The same independent code also works on real tokens. Paste a `cashuA`/`cashuB` token to decode it and run
-basic checks (amounts, points on the curve, duplicate secrets, NUT-10 secret kind). With mint keys it also
-verifies each NUT-12 DLEQ proof offline, so a receiver can check that the proofs were really signed by that
-mint's keyset without contacting the mint about the token itself:
-
-```
-nutlint token cashuB...                    # decode + structural checks, fully offline
-nutlint token cashuB... --keys keys.json   # verify DLEQ against a saved /v1/keys response
-nutlint token cashuB... --fetch            # download the public keyset from the token's mint, then verify
-nutlint token creqA...                     # decode a NUT-18 payment request
-```
-
-```
-version : cashuB (V4 CBOR)
-mint    : https://mint.example
-unit    : sat
-proofs  : 2, total 10 sat
-ok    [0]      8 keyset 00ad268c4d1f5826 secret=random DLEQ valid
-FAIL  [1]      2 keyset 00ad268c4d1f5826 secret=random DLEQ INVALID  (DLEQ INVALID)
-```
-
-`tests/test_inspect.py` (run in CI) builds a token with DLEQ proofs from a known test key, checks that it
-passes, then flips one bit of a proof and checks that it is rejected. The tool never spends, swaps, or
-sends the token anywhere; `--fetch` only downloads the mint's public keys.
-
-## Use as a GitHub Action
-
-Run nutlint in CI on a checkout of the spec (for example on every pull request to cashubtc/nuts or a fork):
-
-```yaml
-- uses: actions/checkout@v4
-- uses: pennyops/nutlint@v0.1.2
-  with:
-    path: .   # the spec checkout
-```
-
-## Check a spec pull request before merging
-
-nutlint runs on any checkout of the spec, so a reviewer can test a proposed change to the vectors or examples:
-
-```sh
-git clone https://github.com/cashubtc/nuts && cd nuts
-git fetch origin pull/488/head:pr488 && git checkout pr488   # any PR number
-cd .. && python3 -m nutlint ./nuts
-```
-
-This also works on the proposed Keysets v3 branch ([cashubtc/nuts#443](https://github.com/cashubtc/nuts/pull/443)): nutlint reads superseded NUTs from `legacy/` and re-derives the new NUT-28 slot-map vectors (slot0/slot1 blinding scalars and keys). On Nov 19, 2026, #443 and the PRs stacked on it passed 174/174 (re-checked Nov 20 on heads updated overnight and again on the Nov 20 afternoon heads, e.g. #443 at 10d8a69: still 174/174; #490 passes 243/243). Re-checked Nov 22 on the latest heads (#443 cb1190a, #445 e7c3bea, #457 29993c5, #464 611640b): 174/174 each.
-
-A PR that edits a test vector should still end with `0 failed`; a new `FAIL` line points at the vector that no longer matches the code path it describes.
-
-## Coverage
-
-| NUT | What is checked |
-|-----|-----------------|
-| 00 | hash_to_curve, blinded messages, blinded signatures; TokenV3 encode/decode and prefix rejection; TokenV4 CBOR decode + byte-exact re-encode; raw `crawB` binary token |
-| 01 | keyset validation: reject truncated / uncompressed keys, accept u64 amounts up to 2^63 |
-| 02 | keyset ID v1 (`00`) and v2 (`01`, unit / input_fee_ppk / final_expiry) |
-| 08 | no vector file: the worked fee-return example in `08.md` (blank-output count, change amount, power-of-2 split) and the `max(ceil(log2(fee_reserve)), 1)` rule (enough outputs for any change up to the reserve) |
-| 11 | BIP340 signatures; SIG_INPUTS spendability (n_sigs multisig, locktime, refund keys); SIG_ALL `msg_to_sign` hashes and full swap/melt request verification (identical conditions, first-input witness, P2PK + NUT-14 HTLC preimage, multisig, refund after locktime) |
-| 12 | DLEQ `hash_e`, deterministic nonce (exact e, s), BlindSignature and Proof (reblinded) verification |
-| 13 | BIP39 seed, legacy BIP32 derivation (v1), HMAC-SHA256 KDF (v2), P2PK key derivation |
-| 18 | payment requests: `creqA` + CBOR decode equals the JSON, byte-exact CBOR re-encode (incl. CBOR `undefined`); WARNs on non-urlsafe base64 in vectors |
-| 20 | quote-locking key derivation (m/129373'/20'/...), `msg_to_sign` bytes and hash, BIP340 mint-request signature, tamper rejection |
-| 26 | `creqb` payment requests: own Bech32m (checksum const + HRP), TLV decode equals the JSON (unit compact `sat`, transports with NIP-19 npub/nprofile pubkey + relay tags, NUT-10 locks, `mp`, `sm`), byte-exact Bech32m re-encode |
-| 27 | Nostr mint-backup key derivation (SHA256(seed \|\| domain separator), x-only pubkey) |
-| 28 | P2BK: ECDH Zx symmetry, blinding scalars r0..r10, blinded keys P', skStd/skNeg, parity rule (chosen key really signs for P'), example proof slots |
-| 29 | batch mint: offline request-shape rules (empty / duplicate quotes, signatures length), per-quote NUT-20 signature over the full outputs array |
-| 14 | no vector file: the hash / preimage example pair in `14.md` (SHA256(preimage) == Secret.data) |
-| prose 11 | the signed P2PK proof quoted in `11.md`: witness BIP340 signature verifies over SHA256(Proof.secret) |
-| prose | every compressed point (`02`/`03` + 64 hex) quoted in the `NN.md` spec text is checked to be on secp256k1; invalid example points are WARNs |
-
-Planned: more NUTs as vectors are published.
-
-Findings so far (status as of Dec 4, 2026):
-
-| nutlint output | Spec PR | Status |
+| Endpoint | Price | What it returns |
 |---|---|---|
-| NUT-18 vectors use standard, not urlsafe, base64 | [#484](https://github.com/cashubtc/nuts/pull/484) | closed as duplicate; same fix merged in [#475](https://github.com/cashubtc/nuts/pull/475) |
-| NUT-02 prose vs code: `final_expiry: 0` in the keyset ID v2 preimage | [#485](https://github.com/cashubtc/nuts/pull/485) | open |
-| 4 example points in NUT-11/14/29 not on secp256k1 | [#486](https://github.com/cashubtc/nuts/pull/486) | open |
-| NUT-20 example mint request signature does not verify | [#487](https://github.com/cashubtc/nuts/pull/487) | open |
-| NUT-04 signature order not stated; NUT-23/25 example signatures out of output order | [#488](https://github.com/cashubtc/nuts/pull/488) | open |
-| NUT-05 async melt example missing common quote fields | [#489](https://github.com/cashubtc/nuts/pull/489) | open |
-| NUT-10 key-only tag example vs NUT-11 (key-only `pubkeys` is malformed) | [#491](https://github.com/cashubtc/nuts/pull/491) | merged Nov 30 |
-| NUT-26 HTLC vector `nut10.d` typo | [#477](https://github.com/cashubtc/nuts/pull/477) (not mine) | open; nutlint WARN clears on that branch |
+| `GET /api/pairs` | free | currencies and Textile pairs available right now |
+| `GET /agent.json` | free | ERC-8004 registration file |
+| `GET /api/quote?from=USDT&to=NGN&amount=10` | ~0.001 USD | `{from, to, amount, rate, result, path, source, at}`; routes direct, inverse, or crossed via USD₮ |
+| `GET /api/attribution?tx=0x...` | ~0.001 USD | ERC-8021 tag check for a Celo mainnet tx: codes, app/wallet/service roles, who gets credit |
 
-## Is the checker itself trustworthy? (mutation self-test)
+Bad input (missing amount, malformed tx hash) is rejected with a 400 *before* the payment step, so a broken request never costs anything.
 
-A checker that always says PASS is useless, so nutlint ships a mutation test:
+## Ways to pay (x402 v2, `exact` scheme)
+
+The 402 response offers five options; the buyer's client picks one:
+
+| Network | Asset | Amount per call |
+|---|---|---|
+| Celo | USDC | 0.001 |
+| Celo | USD₮ | 0.001 |
+| Celo | wARS (Permit2) | 2 wARS |
+| Celo | wBRL (Permit2) | 0.006 wBRL |
+| Base | USDC | 0.001 |
+
+Celo payments settle through the Celo x402 facilitator (`api.x402.celo.org`); for the Permit2 local-currency options the facilitator sponsors the EIP-2612 permit (extension `eip2612GasSponsoring`), so a buyer holding only wARS or wBRL needs no CELO for gas. Base USDC uses the PayAI facilitator.
+
+Try it (returns the 402 payment requirements as JSON):
 
 ```
-python3 -m nutlint.mutate ./nuts [--per-file N] [--seed S]
+curl -s -H 'Accept: application/json' 'https://penny-celo-fx.netlify.app/api/quote?from=USDT&to=NGN&amount=10'
 ```
 
-It flips one hex digit inside random long hex values of each vector file,
-re-runs the checks on the mutated text, and reports how many corruptions were
-caught. Current score against cashubtc/nuts HEAD (seed 1, 8 per file):
-67/79 (85%). Uncaught locations are listed by file and line. They are
-values the vectors only show as examples and that nothing is derived from,
-e.g. NUT-01 keyset maps (only the key format is specified), the NUT-29
-keyset `id` (not part of the signed message), or NUT-11 secret nonces in
-examples that come without a signature to check against.
+Pay and fetch with the reference buyer (`@x402/fetch`):
 
-## Warning
+```
+KEYFILE=./buyer.hex npx tsx src/buyer.ts
+```
 
-The crypto here is NOT constant time and is meant only for checking public
-test vectors. Never use it with real keys or funds.
+Pay in a local stablecoin instead (the wallet needs only the token, no CELO):
 
-## License
+```
+KEYFILE=./buyer.hex PAY_ASSET=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D npx tsx src/buyer.ts   # wARS
+```
 
-MIT
+Two things a client needs for the Permit2 options, both in `src/buyer.ts`: (1) opt the token in to the client's spend controls (`client.setSpendControls({ allowedAssets: [{ network, asset, maxAmountPerPayment }] })`); `@x402/core` otherwise drops non-default assets silently and falls back to USDC; (2) give `ExactEvmScheme` an RPC (`{ rpcUrl }`) so it can read the Permit2 allowance and sign the EIP-2612 permit that the facilitator sponsors.
+
+## Altana smart agentic wallet (capped, revocable spending)
+
+The agent's data purchases can run from an [Altana](https://docs.altana.network/) smart wallet on Celo, `0xaE8C1E1cf19F414617e9abEed5B1347C61d4c270`, through a session key the admin grants with a token allowlist, a daily spend cap and an expiry. The admin key never signs payments; the session key signs x402 authorizations (ERC-1271) and can be revoked at any time. Code: `altana/` (`wallet.ts`, `grant_usdt.ts`, `pay.ts`, `revoke.ts`; keys read from files given by env, never in the repo).
+
+Run on Celo mainnet, Dec 4 2026:
+
+1. Session granted: calls USD₮ only, 0.05 USD₮ per day, 10-day expiry: [0xa51b3141...](https://celoscan.io/tx/0xa51b3141fd8a754cdbbec0553942d53450be86d7e5fd08b1493d288819cf1625), signature checker approved: [0x9b426fe8...](https://celoscan.io/tx/0x9b426fe8f3a888732ca62fc6aca0c45a31eeddebfed0ac468f6ba9ced07bb07a)
+2. The session pays an outside x402 seller (AR Data Agent, Argentine USD/ARS quotes, 0.01 USD₮): HTTP 200, settlement [0x69fa46f9...](https://celoscan.io/tx/0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88)
+3. Admin revokes the session: [0x801fe75c...](https://celoscan.io/tx/0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34)
+4. The same agent call right after is refused before signing: the account no longer accepts that session key.
+
+Findings while building it (Altana SDK 1.2.0): `createWallet` on `CELO` also provisions on Ethereum (`provisionAlso`), and the relay answered `price unavailable for asset eth`, so `wallet.ts` drops that step with `CELO_ONLY=1`; `fetchWithX402` filters out Celo's standard x402 v2 `permit2` offers (it signs `eip3009` and B402 `permit2-exact` only), so wARS/wBRL can't be paid from a session yet; and it takes the first `eip3009` offer, so `pay.ts` narrows the 402 to one token (`ONLY_ASSET`).
+
+## Textile FX treasury
+
+Revenue arrives in several currencies. The agent rebalances its float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof), with the attribution tag on the swap tx. First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
+
+### Reproduce a Textile FX conversion
+
+```
+# preview + firm RFQ only (prints the quote, sends nothing):
+KEY_FILE=./celo_key.hex SELL=0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e BUY=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D AMT=1100000 npx tsx src/textile_swap.ts
+# execute it (approve if needed, swap with the attribution suffix, then submit the tx hash to Textile):
+GO=1 KEY_FILE=./celo_key.hex SELL=... BUY=... AMT=1100000 npx tsx src/textile_swap.ts
+```
+
+`SELL`/`BUY` are token addresses (defaults: USD₮ -> wARS), `AMT` is in the sell token's base units (1100000 = 1.1 USD₮). The script prints `preview`, `request` (the firm quote), `approve tx` if an allowance was needed, `swap tx <hash> success`, and Textile's `submit` response. The script refuses any approval larger than 2x `AMT` (never unlimited). The first run is on Celo mainnet: [0x615226a3...](https://celoscan.io/tx/0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389). Check its attribution suffix with the paid checker (`/api/attribution?tx=...`) or locally with `verifyTx` from `@celo/attribution-tags`.
+
+## Onchain evidence (Celo mainnet)
+
+- ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
+- Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
+- The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`
+- x402 settlement self-test from my own test wallet (a test, not a user): `0x944c3e17f495ad882a8f481cf6f6acd56940351e1b1977847271e0023e60b599`
+- Local-currency payment to an outside seller: before selling wARS on Textile FX the agent buys Argentine USD/ARS market quotes from AR Data Agent (an independent x402 seller listed on buy) and pays 15 wARS per check (`src/ar_market.ts`). Payments: [0xd9db15b2...](https://celoscan.io/tx/0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b), [0x38e116c5...](https://celoscan.io/tx/0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393) (Textile bid 1746.67 vs cripto dollar 1742.95 ARS, +0.21%, inside the 5% guard).
+- Gasless wARS payment, self-test from my own test wallet holding 2+ wARS and 0 CELO (Permit2 + sponsored EIP-2612 permit; a test, not a user): [0xc4d37e17...](https://celoscan.io/tx/0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897)
+
+Status, honestly: the service is live and paid calls settle end to end, but there are no outside paying users yet. If you build on a Celo corridor and want FX quotes for your agent, open an issue and I'll help you integrate.
+
+## Files
+
+- `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, attribution checker, ERC-8004 registration file.
+- `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
+- `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
+- `src/rebalance.ts` is the loop: paid balance read on buy, then a threshold rule (wARS above 1500 is sold down to 500 for USD₮ on Textile FX; dry unless `GO_SWAP=1`; before a sale it runs the market guard in `src/ar_market.ts`, which pays an outside seller in wARS for Argentine quotes and holds if Textile's bid is more than 5% worse than the cripto dollar; `BALANCES_JSON` tests the rule offline). First autonomous run: paid read [0xd7d2d844...](https://celoscan.io/tx/0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47), then sold 1750 wARS for 1.0027 USD₮ on Textile FX, swap [0x5612cf01...](https://celoscan.io/tx/0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c). `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
+- `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
+
+## Run
+
+```
+npm install
+npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
+```
+
+Tests (Node 23.6+): `npm test` runs 13 tests (also on every push in GitHub Actions, together with `npm audit --omit=dev`, which reports 0 vulnerabilities): the wARS market guard, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
+
+Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
+
+MIT licensed.
