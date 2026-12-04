@@ -1,0 +1,26 @@
+OK       erc8004-register       2026-12-02T16:01:09.000Z from 0xc766d0 tag:yes | no ERC-20 transfer
+         https://celoscan.io/tx/0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05
+OK       textile-buy-wars       2026-12-02T16:05:46.000Z from 0xc766d0 tag:yes | 1910.7319386845638 wARS 0x25a5c1->0xc766d0; 1.099781 USDT 0xc766d0->0x25a5c1; 0.000219 USDT 0xc766d0->0x51727a
+         https://celoscan.io/tx/0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389
+OK       buy-rpc-read-1         2026-12-04T06:16:26.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
+         https://celoscan.io/tx/0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2
+OK       rebalance-read         2026-12-04T06:32:08.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
+         https://celoscan.io/tx/0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47
+OK       rebalance-swap         2026-12-04T06:32:14.000Z from 0xc766d0 tag:yes | 1.00124 USDT 0x25a5c1->0xc766d0; 0.001499 USDT 0xf0d956->0xc766d0; 1747.0333723605409 wARS 0xc766d0->0x25a5c1; 0.3494066744721082 wARS 0xc766d0->0x51727a; 2.616697625461726 wARS 0xc766d0->0xf0d956; 0.000523339525092345 wARS 0xc766d0->0x51727a
+         https://celoscan.io/tx/0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c
+OK       permit2-wars-selftest  2026-12-04T10:04:01.000Z from 0x0d74d5 tag:n/a | 2 wARS 0xc50bd5->0xc766d0
+         https://celoscan.io/tx/0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897
+OK       ar-quote-buy-1         2026-12-04T10:08:59.000Z from 0x0d74d5 tag:n/a | 15 wARS 0xc766d0->0xb6d00a
+         https://celoscan.io/tx/0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b
+OK       ar-quote-buy-guard     2026-12-04T10:11:07.000Z from 0x0d74d5 tag:n/a | 15 wARS 0xc766d0->0xb6d00a
+         https://celoscan.io/tx/0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393
+OK       altana-grant-wars      2026-12-04T10:21:41.000Z from 0xde3136 tag:n/a | no ERC-20 transfer
+         https://celoscan.io/tx/0x34e682a0455cd5ddb710a2e85d7ff0eb68cbb75fa565d6aab6cc8820dabbe7f1
+OK       altana-grant-usdt      2026-12-04T10:23:35.000Z from 0x0b4791 tag:n/a | no ERC-20 transfer
+         https://celoscan.io/tx/0xa51b3141fd8a754cdbbec0553942d53450be86d7e5fd08b1493d288819cf1625
+OK       altana-pay             2026-12-04T10:24:33.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xae8c1e->0xb6d00a
+         https://celoscan.io/tx/0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88
+OK       altana-revoke          2026-12-04T10:24:59.000Z from 0x53187e tag:n/a | 0.004204 USDT 0xae8c1e->0xaf089b
+         https://celoscan.io/tx/0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34
+
+all 12 transactions verified
