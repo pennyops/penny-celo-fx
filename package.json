@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/*.test.ts",
     "build": "esbuild src/lambda.ts --bundle --platform=node --format=cjs --target=node20 --outfile=build/fx.js"
   },
   "dependencies": {
