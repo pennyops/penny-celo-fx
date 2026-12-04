@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { x402Client, wrapFetchWithPayment } from '@x402/fetch'
 import { ExactEvmScheme } from '@x402/evm/exact/client'
 import { privateKeyToAccount } from 'viem/accounts'
+import { BuilderCodeClientExtension } from '@x402/extensions/builder-code'
 const raw = readFileSync(process.env.KEYFILE!, 'utf8').trim()
 const account = privateKeyToAccount((raw.startsWith('0x') ? raw : `0x${raw}`) as `0x${string}`)
 const USDT = '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e'.toLowerCase()
@@ -10,6 +11,8 @@ const client = new x402Client((_v: any, reqs: any[]) => reqs.find((r) => String(
 client.register('eip155:*', new ExactEvmScheme(account, { rpcUrl: process.env.RPC ?? 'https://forno.celo.org' }))
 // Non-default assets (wARS, wBRL) must be opted in with a cap, else spendControls drops them silently (s831).
 if (process.env.PAY_ASSET) client.setSpendControls({ allowedAssets: [{ network: 'eip155:42220', asset: process.env.PAY_ASSET, maxAmountPerPayment: process.env.PAY_CAP ?? '3000000000000000000' }] })
+// ERC-8021 attribution: the buyer's own service code rides in the settlement calldata when the seller/facilitator support builder-code.
+if (process.env.SVC_CODE) client.registerExtension(new BuilderCodeClientExtension(process.env.SVC_CODE)) // opt-in: api.x402.celo.org did not append suffixes as of 2026-12-04
 const payFetch = wrapFetchWithPayment(fetch, client)
 const url = process.env.URL ?? 'https://penny-celo-fx.netlify.app/api/quote?from=USDT&to=NGN&amount=10'
 const res = await payFetch(url, { headers: { accept: 'application/json' } })
