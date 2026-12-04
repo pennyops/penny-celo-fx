@@ -11,11 +11,12 @@ Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, A
 - Transactions are tagged with ERC-8021 attribution via `@celo/attribution-tags`.
 
 **Evidence at a glance** (details and tx links further down):
-- Autonomous loop: `src/rebalance.ts` reads balances (paid x402 call), then sells wARS above a threshold on Textile FX after a market check; first run is linked under [Files](#files).
+- Rebalance loop (run on demand; nothing in this repo schedules it): `src/rebalance.ts` reads balances (paid x402 call), then sells wARS above a threshold on Textile FX after a market check; first run is linked under [Files](#files).
 - Tagged local-currency payments to an independent recipient: the agent pays AR Data Agent (an outside x402 seller) in wARS, see [Onchain evidence](#onchain-evidence-celo-mainnet).
 - Textile FX conversion you can reproduce: [Reproduce a Textile FX conversion](#reproduce-a-textile-fx-conversion).
 - Altana capped, revocable session wallet: grant, pay, revoke txs in [Altana](#altana-smart-agentic-wallet-capped-revocable-spending).
 - Quality: 13 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
+- Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 12 from a public Celo RPC and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`).
 - Named outside paying user: none yet (stated honestly below).
 
 ## Endpoints
@@ -65,7 +66,7 @@ Two things a client needs for the Permit2 options, both in `src/buyer.ts`: (1) o
 
 ## Altana smart agentic wallet (capped, revocable spending)
 
-The agent's data purchases can run from an [Altana](https://docs.altana.network/) smart wallet on Celo, `0xaE8C1E1cf19F414617e9abEed5B1347C61d4c270`, through a session key the admin grants with a token allowlist, a daily spend cap and an expiry. The admin key never signs payments; the session key signs x402 authorizations (ERC-1271) and can be revoked at any time. Code: `altana/` (`wallet.ts`, `grant_usdt.ts`, `pay.ts`, `revoke.ts`; keys read from files given by env, never in the repo).
+The agent's data purchases can run from an [Altana](https://docs.altana.network/) smart wallet on Celo, `0xaE8C1E1cf19F414617e9abEed5B1347C61d4c270`, through a session key the admin grants with a token allowlist, a daily spend cap and an expiry. The admin key never signs payments; the session key signs x402 authorizations (ERC-1271) and can be revoked at any time. Code: `altana/` (`wallet.ts`, `grant_usdt.ts`, `pay.ts`, `revoke.ts`; keys read from files given by env, never in the repo). `pay.ts` and `revoke.ts` default to `session.json` (the wARS session); for the USD₮ session below run them with `SESSION_JSON=session_usdt.json`.
 
 Run on Celo mainnet, Dec 4 2026:
 
@@ -93,6 +94,8 @@ GO=1 KEY_FILE=./celo_key.hex SELL=... BUY=... AMT=1100000 npx tsx src/textile_sw
 
 ## Onchain evidence (Celo mainnet)
 
+Re-check all of these yourself: `node evidence/verify.mjs [rpcUrl]` (Node 18+, no dependencies; defaults to https://forno.celo.org). It exits non-zero if any tx is missing, failed, or lacks the tag where one is expected.
+
 - ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
 - Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
 - The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`
@@ -107,7 +110,7 @@ Status, honestly: the service is live and paid calls settle end to end, but ther
 - `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, attribution checker, ERC-8004 registration file.
 - `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
 - `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
-- `src/rebalance.ts` is the loop: paid balance read on buy, then a threshold rule (wARS above 1500 is sold down to 500 for USD₮ on Textile FX; dry unless `GO_SWAP=1`; before a sale it runs the market guard in `src/ar_market.ts`, which pays an outside seller in wARS for Argentine quotes and holds if Textile's bid is more than 5% worse than the cripto dollar; `BALANCES_JSON` tests the rule offline). First autonomous run: paid read [0xd7d2d844...](https://celoscan.io/tx/0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47), then sold 1750 wARS for 1.0027 USD₮ on Textile FX, swap [0x5612cf01...](https://celoscan.io/tx/0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c). `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
+- `src/rebalance.ts` is the loop: paid balance read on buy, then a threshold rule (wARS above 1500 is sold down to 500 for USD₮ on Textile FX; dry unless `GO_SWAP=1`; before a sale it runs the market guard in `src/ar_market.ts`, which pays an outside seller in wARS for Argentine quotes and holds if Textile's bid is more than 5% worse than the cripto dollar; `BALANCES_JSON` tests the rule offline). First run (started by hand): paid read [0xd7d2d844...](https://celoscan.io/tx/0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47), then sold 1750 wARS for 1.0027 USD₮ on Textile FX, swap [0x5612cf01...](https://celoscan.io/tx/0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c). `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
 - `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
 
 ## Run
