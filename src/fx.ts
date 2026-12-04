@@ -50,7 +50,7 @@ const routes = {
 ;(routes as any)['GET /api/attribution'] = { ...routes['GET /api/quote'],
   description: 'ERC-8021 attribution-tag check for a Celo mainnet tx: decodes the data suffix (also inside ERC-4337 bundles and relayed intents) and returns codes, app/wallet/service roles and the account to credit. Query: tx=0x<hash>.' }
 
-type Ticker = { ticker_id: string; base_currency: string; target_currency: string; last_price: string; bid: string; ask: string; base_volume: string }
+export type Ticker = { ticker_id: string; base_currency: string; target_currency: string; last_price: string; bid: string; ask: string; base_volume: string }
 async function tickers(): Promise<Ticker[]> {
   const r = await fetch('https://api.textilecredit.com/tickers')
   if (!r.ok) throw new Error('rates feed unavailable')
@@ -58,7 +58,7 @@ async function tickers(): Promise<Ticker[]> {
 }
 const norm = (s: string) => s.trim().toUpperCase()
 // price of 1 unit of `a` in `b`, direct, inverse, or crossed via USDT
-function rate(ts: Ticker[], a: string, b: string): { rate: number; path: string[] } | null {
+export function rate(ts: Ticker[], a: string, b: string): { rate: number; path: string[] } | null {
   if (a === b) return { rate: 1, path: [] }
   for (const t of ts) {
     const p = Number(t.last_price)
