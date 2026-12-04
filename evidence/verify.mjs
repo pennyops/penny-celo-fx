@@ -15,10 +15,20 @@ async function rpc(method, params) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
   const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const addr = (t) => "0x" + t.slice(26);
 let bad = 0;
 for (const run of ev.runs) {
-  const [tx, rc] = await Promise.all([rpc("eth_getTransactionByHash", [run.tx]), rpc("eth_getTransactionReceipt", [run.tx])]);
+  // public RPCs rate-limit bursts and answer null; retry before calling a tx missing
+  let tx = null, rc = null;
+  for (let a = 0; a < 6 && (!tx || !rc); a++) {
+    if (a) await sleep(1500 * a);
+    try {
+      tx = tx || await rpc("eth_getTransactionByHash", [run.tx]);
+      rc = rc || await rpc("eth_getTransactionReceipt", [run.tx]);
+    } catch (e) { /* retry */ }
+  }
+  await sleep(800);
   if (!tx || !rc) { console.log(`MISSING  ${run.id} ${run.tx}`); bad++; continue; }
   const blk = await rpc("eth_getBlockByNumber", [rc.blockNumber, false]);
   const when = new Date(parseInt(blk.timestamp, 16) * 1000).toISOString();
