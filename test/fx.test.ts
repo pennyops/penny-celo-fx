@@ -64,3 +64,12 @@ test('unpaid quote returns a 402 (contacts the x402 facilitator)', async () => {
   const r = await app.request('/api/quote?from=USDT&to=NGN&amount=10', { headers: { accept: 'application/json' } })
   assert.equal(r.status, 402)
 })
+
+// Rebalance rule (src/rebalance.ts): pure function, no network.
+import { plan } from '../src/rebalance.ts'
+test('rebalance: hold at or below the ceiling, sell down to the keep level above it', () => {
+  assert.equal(plan(900, 1500, 500), null)
+  assert.equal(plan(1500, 1500, 500), null)
+  assert.deepEqual(plan(1910.737, 1500, 500), { sell: 1410.73 })
+  assert.equal(plan(NaN, 1500, 500), null)
+})
