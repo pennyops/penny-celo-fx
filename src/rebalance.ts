@@ -10,11 +10,15 @@ import { parseUnits } from 'viem'
 const WARS = '0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D'
 const USDT = '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e'
 const MAX = Number(process.env.WARS_MAX ?? '1500'), KEEP = Number(process.env.WARS_KEEP ?? '500')
+// Textile FX rejects RFQs below its minimum (1747 wARS on Dec 4 2026): raise the sell to the minimum if the balance allows, else hold.
+const MIN_SELL = Number(process.env.WARS_MIN_SELL ?? '1750')
 const here = new URL('.', import.meta.url).pathname
 
-export function plan(wars: number, max = MAX, keep = KEEP): { sell: number } | null {
+export function plan(wars: number, max = MAX, keep = KEEP, min = 0): { sell: number } | null {
   if (!(wars > max) || keep >= wars) return null
-  return { sell: Math.floor((wars - keep) * 100) / 100 }
+  const sell = Math.floor((wars - keep) * 100) / 100
+  if (sell >= min) return { sell }
+  return wars >= min ? { sell: min } : null
 }
 
 function balances(): Record<string, string> {
@@ -29,7 +33,7 @@ function balances(): Record<string, string> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const b = balances()
-  const p = plan(Number(b.wARS))
+  const p = plan(Number(b.wARS), MAX, KEEP, MIN_SELL)
   if (!p) { console.log(`hold: wARS ${b.wARS} <= ceiling ${MAX}`); process.exit(0) }
   const amt = parseUnits(String(p.sell), 18).toString()
   console.log(`plan: sell ${p.sell} wARS -> USDT on Textile FX (keep ${KEEP})`)
