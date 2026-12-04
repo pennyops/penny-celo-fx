@@ -10,6 +10,14 @@ Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, A
 - ERC-8004 identity: agentId **10214** in the IdentityRegistry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` on Celo (registration tx `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`)
 - Transactions are tagged with ERC-8021 attribution via `@celo/attribution-tags`.
 
+**Evidence at a glance** (details and tx links further down):
+- Autonomous loop: `src/rebalance.ts` reads balances (paid x402 call), then sells wARS above a threshold on Textile FX after a market check; first run is linked under [Files](#files).
+- Tagged local-currency payments to an independent recipient: the agent pays AR Data Agent (an outside x402 seller) in wARS, see [Onchain evidence](#onchain-evidence-celo-mainnet).
+- Textile FX conversion you can reproduce: [Reproduce a Textile FX conversion](#reproduce-a-textile-fx-conversion).
+- Altana capped, revocable session wallet: grant, pay, revoke txs in [Altana](#altana-smart-agentic-wallet-capped-revocable-spending).
+- Quality: 13 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
+- Named outside paying user: none yet (stated honestly below).
+
 ## Endpoints
 
 | Endpoint | Price | What it returns |
