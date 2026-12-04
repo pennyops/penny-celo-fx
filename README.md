@@ -17,7 +17,7 @@ Why it helps: an agent that needs a local-currency price normally signs up for a
 - Tagged local-currency payments to an independent recipient: the agent pays AR Data Agent (an outside x402 seller) in wARS, see [Onchain evidence](#onchain-evidence-celo-mainnet).
 - Textile FX conversion you can reproduce: [Reproduce a Textile FX conversion](#reproduce-a-textile-fx-conversion).
 - Altana capped, revocable session wallet: grant, pay, revoke txs in [Altana](#altana-smart-agentic-wallet-capped-revocable-spending).
-- Quality: 14 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
+- Quality: 17 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
 - Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 12 from a public Celo RPC and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`).
 - Named outside paying user: none yet (stated honestly below).
 
@@ -122,7 +122,7 @@ npm install
 npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
 ```
 
-Tests (Node 23.6+): `npm test` runs 14 tests (also on every push in GitHub Actions, together with `npm audit --omit=dev`, which reports 0 vulnerabilities): the wARS market guard, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
+Tests (Node 23.6+): `npm test` runs 17 tests (also on every push in GitHub Actions, together with `npm audit --omit=dev`, which reports 0 vulnerabilities): the wARS market guard, offline end-to-end runs of the rebalance and market-guard CLIs, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
 
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
