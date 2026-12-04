@@ -1,28 +1,77 @@
 # Penny FX Quote (Celo, x402)
 
-Pay-per-call FX quotes for Celo stablecoin corridors (USDT/USDC to NGN, BRL, ARS, KES, MXN, COP, ...), priced from live Textile rates.
+Pay-per-call FX quotes for Celo stablecoin corridors (USD₮/USDC to NGN, BRL, ARS, MXN, COP, ZAR, IDR, ...), priced from live Textile rates. Built for agents: one HTTP call, paid per request over x402, no account or API key needed.
 
 - Live: https://penny-celo-fx.netlify.app/
-- Paid endpoint: `GET /api/quote?from=USDT&to=NGN&amount=10` (x402, 0.001 USDC or USDT on Celo mainnet, settled through the Celo x402 facilitator `api.x402.celo.org`)
-- Free: `GET /api/pairs`, `GET /agent.json`
+- Demo video (2 min): https://penny-celo-fx.netlify.app/demo.mp4
+- Terms and support: https://penny-celo-fx.netlify.app/terms
 - ERC-8004 identity: agentId **10214** in the IdentityRegistry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` on Celo (registration tx `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`)
 - Transactions are tagged with ERC-8021 attribution via `@celo/attribution-tags`.
 
-## Textile FX treasury
-The agent moves float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof). First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
+## Endpoints
 
-## Files
-- `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, ERC-8004 registration file.
-- `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
-- `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
-- `src/register8004.ts` one-time ERC-8004 registration.
+| Endpoint | Price | What it returns |
+|---|---|---|
+| `GET /api/pairs` | free | currencies and Textile pairs available right now |
+| `GET /agent.json` | free | ERC-8004 registration file |
+| `GET /api/quote?from=USDT&to=NGN&amount=10` | ~0.001 USD | `{from, to, amount, rate, result, path, source, at}`; routes direct, inverse, or crossed via USD₮ |
+| `GET /api/attribution?tx=0x...` | ~0.001 USD | ERC-8021 tag check for a Celo mainnet tx: codes, app/wallet/service roles, who gets credit |
 
-## Run
+Bad input (missing amount, malformed tx hash) is rejected with a 400 *before* the payment step, so a broken request never costs anything.
+
+## Ways to pay (x402 v2, `exact` scheme)
+
+The 402 response offers five options; the buyer's client picks one:
+
+| Network | Asset | Amount per call |
+|---|---|---|
+| Celo | USDC | 0.001 |
+| Celo | USD₮ | 0.001 |
+| Celo | wARS (Permit2) | 2 wARS |
+| Celo | wBRL (Permit2) | 0.006 wBRL |
+| Base | USDC | 0.001 |
+
+Celo payments settle through the Celo x402 facilitator (`api.x402.celo.org`); for the Permit2 local-currency options the facilitator sponsors the EIP-2612 permit (extension `eip2612GasSponsoring`), so a buyer holding only wARS or wBRL needs no CELO for gas. Base USDC uses the PayAI facilitator.
+
+Try it (returns the 402 payment requirements as JSON):
+
 ```
-npm install
-npx tsx src/local.ts          # needs X402_API_KEY for the facilitator
+curl -s -H 'Accept: application/json' 'https://penny-celo-fx.netlify.app/api/quote?from=USDT&to=NGN&amount=10'
+```
+
+Pay and fetch with the reference buyer (`@x402/fetch`):
+
+```
 KEYFILE=./buyer.hex npx tsx src/buyer.ts
 ```
+
+## Textile FX treasury
+
+Revenue arrives in several currencies. The agent rebalances its float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof), with the attribution tag on the swap tx. First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
+
+## Onchain evidence (Celo mainnet)
+
+- ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
+- Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
+- x402 settlement self-test from my own test wallet (a test, not a user): `0x944c3e17f495ad882a8f481cf6f6acd56940351e1b1977847271e0023e60b599`
+
+Status, honestly: the service is live and paid calls settle end to end, but there are no outside paying users yet. If you build on a Celo corridor and want FX quotes for your agent, open an issue and I'll help you integrate.
+
+## Files
+
+- `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, attribution checker, ERC-8004 registration file.
+- `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
+- `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
+- `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
+- `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
+
+## Run
+
+```
+npm install
+npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
+```
+
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
 MIT licensed.
