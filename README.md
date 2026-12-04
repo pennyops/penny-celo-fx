@@ -45,6 +45,14 @@ Pay and fetch with the reference buyer (`@x402/fetch`):
 KEYFILE=./buyer.hex npx tsx src/buyer.ts
 ```
 
+Pay in a local stablecoin instead (the wallet needs only the token, no CELO):
+
+```
+KEYFILE=./buyer.hex PAY_ASSET=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D npx tsx src/buyer.ts   # wARS
+```
+
+Two things a client needs for the Permit2 options, both in `src/buyer.ts`: (1) opt the token in to the client's spend controls (`client.setSpendControls({ allowedAssets: [{ network, asset, maxAmountPerPayment }] })`); `@x402/core` otherwise drops non-default assets silently and falls back to USDC; (2) give `ExactEvmScheme` an RPC (`{ rpcUrl }`) so it can read the Permit2 allowance and sign the EIP-2612 permit that the facilitator sponsors.
+
 ## Textile FX treasury
 
 Revenue arrives in several currencies. The agent rebalances its float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof), with the attribution tag on the swap tx. First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
@@ -66,6 +74,7 @@ GO=1 KEY_FILE=./celo_key.hex SELL=... BUY=... AMT=1100000 npx tsx src/textile_sw
 - Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
 - The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`
 - x402 settlement self-test from my own test wallet (a test, not a user): `0x944c3e17f495ad882a8f481cf6f6acd56940351e1b1977847271e0023e60b599`
+- Gasless wARS payment, self-test from my own test wallet holding 2+ wARS and 0 CELO (Permit2 + sponsored EIP-2612 permit; a test, not a user): [0xc4d37e17...](https://celoscan.io/tx/0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897)
 
 Status, honestly: the service is live and paid calls settle end to end, but there are no outside paying users yet. If you build on a Celo corridor and want FX quotes for your agent, open an issue and I'll help you integrate.
 
