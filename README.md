@@ -53,6 +53,19 @@ KEYFILE=./buyer.hex PAY_ASSET=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D npx tsx
 
 Two things a client needs for the Permit2 options, both in `src/buyer.ts`: (1) opt the token in to the client's spend controls (`client.setSpendControls({ allowedAssets: [{ network, asset, maxAmountPerPayment }] })`); `@x402/core` otherwise drops non-default assets silently and falls back to USDC; (2) give `ExactEvmScheme` an RPC (`{ rpcUrl }`) so it can read the Permit2 allowance and sign the EIP-2612 permit that the facilitator sponsors.
 
+## Altana smart agentic wallet (capped, revocable spending)
+
+The agent's data purchases can run from an [Altana](https://docs.altana.network/) smart wallet on Celo, `0xaE8C1E1cf19F414617e9abEed5B1347C61d4c270`, through a session key the admin grants with a token allowlist, a daily spend cap and an expiry. The admin key never signs payments; the session key signs x402 authorizations (ERC-1271) and can be revoked at any time. Code: `altana/` (`wallet.ts`, `grant_usdt.ts`, `pay.ts`, `revoke.ts`; keys read from files given by env, never in the repo).
+
+Run on Celo mainnet, Dec 4 2026:
+
+1. Session granted: calls USD₮ only, 0.05 USD₮ per day, 10-day expiry: [0xa51b3141...](https://celoscan.io/tx/0xa51b3141fd8a754cdbbec0553942d53450be86d7e5fd08b1493d288819cf1625), signature checker approved: [0x9b426fe8...](https://celoscan.io/tx/0x9b426fe8f3a888732ca62fc6aca0c45a31eeddebfed0ac468f6ba9ced07bb07a)
+2. The session pays an outside x402 seller (AR Data Agent, Argentine USD/ARS quotes, 0.01 USD₮): HTTP 200, settlement [0x69fa46f9...](https://celoscan.io/tx/0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88)
+3. Admin revokes the session: [0x801fe75c...](https://celoscan.io/tx/0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34)
+4. The same agent call right after is refused before signing: the account no longer accepts that session key.
+
+Findings while building it (Altana SDK 1.2.0): `createWallet` on `CELO` also provisions on Ethereum (`provisionAlso`), and the relay answered `price unavailable for asset eth`, so `wallet.ts` drops that step with `CELO_ONLY=1`; `fetchWithX402` filters out Celo's standard x402 v2 `permit2` offers (it signs `eip3009` and B402 `permit2-exact` only), so wARS/wBRL can't be paid from a session yet; and it takes the first `eip3009` offer, so `pay.ts` narrows the 402 to one token (`ONLY_ASSET`).
+
 ## Textile FX treasury
 
 Revenue arrives in several currencies. The agent rebalances its float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof), with the attribution tag on the swap tx. First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
