@@ -31,3 +31,36 @@ test('terms page is served', async () => {
   assert.equal(r.status, 200)
   assert.match(await r.text(), /terms/i)
 })
+
+// Rate routing over a fixed ticker snapshot (no network).
+import { rate } from '../src/fx.ts'
+const tk = (base: string, target: string, p: number) =>
+  ({ ticker_id: `${base}_${target}`, base_currency: base, target_currency: target, last_price: String(p), bid: '0', ask: '0', base_volume: '0' })
+const SNAP = [tk('USDT', 'NGN', 1500), tk('USDT', 'WARS', 1700), tk('USDC', 'USDT', 1), tk('USDT', 'BAD', 0)]
+
+test('rate: direct pair', () => {
+  assert.deepEqual(rate(SNAP, 'USDT', 'NGN'), { rate: 1500, path: ['USDT_NGN'] })
+})
+
+test('rate: inverse pair', () => {
+  const r = rate(SNAP, 'NGN', 'USDT')!
+  assert.equal(r.rate, 1 / 1500)
+  assert.deepEqual(r.path, ['USDT_NGN (inverse)'])
+})
+
+test('rate: crossed via USDT', () => {
+  const r = rate(SNAP, 'WARS', 'NGN')!
+  assert.ok(Math.abs(r.rate - 1500 / 1700) < 1e-12)
+  assert.deepEqual(r.path, ['USDT_WARS (inverse)', 'USDT_NGN'])
+})
+
+test('rate: same currency, unknown and zero-priced pairs', () => {
+  assert.deepEqual(rate(SNAP, 'NGN', 'NGN'), { rate: 1, path: [] })
+  assert.equal(rate(SNAP, 'USDT', 'XYZ'), null)
+  assert.equal(rate(SNAP, 'USDT', 'BAD'), null)
+})
+
+test('unpaid quote returns a 402 (contacts the x402 facilitator)', async () => {
+  const r = await app.request('/api/quote?from=USDT&to=NGN&amount=10', { headers: { accept: 'application/json' } })
+  assert.equal(r.status, 402)
+})
