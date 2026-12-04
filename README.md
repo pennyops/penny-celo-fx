@@ -73,7 +73,7 @@ npm install
 npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
 ```
 
-Tests (offline, Node 23+): `npm test` checks that bad input is rejected before the payment step and that the ERC-8004 file and terms page are served.
+Tests (Node 23+): `npm test` runs 9 tests: rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
 
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
