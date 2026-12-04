@@ -49,6 +49,17 @@ KEYFILE=./buyer.hex npx tsx src/buyer.ts
 
 Revenue arrives in several currencies. The agent rebalances its float between USD₮ and local stablecoins on Textile FX (RFQ v2, keyless with an EIP-712 TakerControl proof), with the attribution tag on the swap tx. First tagged conversion: 1.1 USD₮ -> 1,910.73 wARS, Celo tx `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389` (`src/textile_swap.ts`).
 
+### Reproduce a Textile FX conversion
+
+```
+# preview + firm RFQ only (prints the quote, sends nothing):
+KEY_FILE=./celo_key.hex SELL=0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e BUY=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D AMT=1100000 npx tsx src/textile_swap.ts
+# execute it (approve if needed, swap with the attribution suffix, then submit the tx hash to Textile):
+GO=1 KEY_FILE=./celo_key.hex SELL=... BUY=... AMT=1100000 npx tsx src/textile_swap.ts
+```
+
+`SELL`/`BUY` are token addresses (defaults: USD₮ -> wARS), `AMT` is in the sell token's base units (1100000 = 1.1 USD₮). The script prints `preview`, `request` (the firm quote), `approve tx` if an allowance was needed, `swap tx <hash> success`, and Textile's `submit` response. The script refuses any approval larger than 2x `AMT` (never unlimited). The first run is on Celo mainnet: [0x615226a3...](https://celoscan.io/tx/0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389). Check its attribution suffix with the paid checker (`/api/attribution?tx=...`) or locally with `verifyTx` from `@celo/attribution-tags`.
+
 ## Onchain evidence (Celo mainnet)
 
 - ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
