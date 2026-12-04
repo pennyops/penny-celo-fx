@@ -4,16 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "build": "esbuild src/lambda.ts --bundle --platform=node --format=cjs --target=node20 --outfile=build/fx.js"
   },
   "dependencies": {
     "@celo/attribution-tags": "^0.7.0",
-    "@x402/core": "2.27.0",
-    "@x402/evm": "2.27.0",
-    "@x402/fetch": "^2.27.0",
-    "@x402/hono": "2.27.0",
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "@x402/hono": "2.33.0",
     "hono": "^4",
-    "viem": "^2"
+    "viem": "^2.58.9"
   },
   "devDependencies": {
     "esbuild": "0.24.0"
