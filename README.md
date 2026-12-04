@@ -74,7 +74,7 @@ Status, honestly: the service is live and paid calls settle end to end, but ther
 - `src/fx.ts` Hono app: x402 middleware (`@x402/hono`), Textile rate lookup, attribution checker, ERC-8004 registration file.
 - `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
 - `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
-- `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
+- `src/rebalance.ts` is the loop: paid balance read on buy, then a threshold rule (wARS above 1500 is sold down to 500 for USD₮ on Textile FX; dry unless `GO_SWAP=1`; `BALANCES_JSON` tests the rule offline). `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
 - `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
 
 ## Run
@@ -84,7 +84,7 @@ npm install
 npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
 ```
 
-Tests (Node 23+): `npm test` runs 9 tests: rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
+Tests (Node 23+): `npm test` runs 10 tests: the rebalance rule, rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
 
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
