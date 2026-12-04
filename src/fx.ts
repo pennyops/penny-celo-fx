@@ -22,14 +22,18 @@ const facilitator = new HTTPFacilitatorClient({
     return { verify: h, settle: h, supported: h }
   },
 })
-const server = new x402ResourceServer(facilitator)
+const BASE_PAY_TO = process.env.BASE_PAY_TO ?? '0x455F7c3D91bD41B72060A23df0a291a1f9E88c35'
+const baseFacilitator = new HTTPFacilitatorClient({ url: 'https://facilitator.payai.network' })
+const server = new x402ResourceServer(MAINNET ? [facilitator, baseFacilitator] : facilitator)
 server.register('eip155:*', new ExactEvmScheme())
 
 const routes = {
   'GET /api/quote': {
     accepts: [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
       price: { amount: PRICE, asset: NET.usdc, extra: { name: 'USDC', version: '2' } } },
-      ...(MAINNET ? [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO, price: `${Number(PRICE) / 1e6} USDT` },
+      ...(MAINNET ? [{ scheme: 'exact', network: 'eip155:8453', payTo: BASE_PAY_TO,
+          price: { amount: PRICE, asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', extra: { name: 'USD Coin', version: '2' } } },
+        { scheme: 'exact', network: NET.caip2, payTo: PAY_TO, price: `${Number(PRICE) / 1e6} USDT` },
         // Local-currency pricing (Permit2, 18 decimals): ~0.001 USD each at Textile rates.
         { scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
           price: { amount: process.env.PRICE_WARS ?? '2000000000000000000', asset: '0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D',
