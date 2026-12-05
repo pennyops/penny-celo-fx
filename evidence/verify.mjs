@@ -1,7 +1,9 @@
 // Re-checks every tx in evidence/onchain.json against a public Celo RPC.
-// Usage: node evidence/verify.mjs [rpcUrl]   (Node 18+, no dependencies)
+// Usage: node evidence/verify.mjs [rpcUrl ...]   (Node 18+, no dependencies)
+// Public RPCs drop requests under load, so each call rotates through several endpoints.
 import { readFileSync } from "node:fs";
-const RPC = process.argv[2] || "https://forno.celo.org";
+const RPCS = process.argv.length > 2 ? process.argv.slice(2)
+  : ["https://forno.celo.org", "https://rpc.ankr.com/celo", "https://celo.drpc.org"];
 const ev = JSON.parse(readFileSync(new URL("./onchain.json", import.meta.url)));
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const TOKENS = {
@@ -10,28 +12,30 @@ const TOKENS = {
   "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d": ["wARS", 18],
 };
 const tagHex = Buffer.from(ev.attribution_tag).toString("hex");
-async function rpc(method, params) {
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function rpcOnce(url, method, params) {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(15000) });
   const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// null from one node can mean "rate-limited", so try the next endpoint before giving up
+async function rpc(method, params) {
+  for (let a = 0; a < 3 * RPCS.length; a++) {
+    if (a >= RPCS.length) await sleep(1000 * a);
+    try { const res = await rpcOnce(RPCS[a % RPCS.length], method, params); if (res) return res; } catch (e) { /* next */ }
+  }
+  return null;
+}
 const addr = (t) => "0x" + t.slice(26);
 let bad = 0;
 for (const run of ev.runs) {
   // public RPCs rate-limit bursts and answer null; retry before calling a tx missing
-  let tx = null, rc = null;
-  for (let a = 0; a < 6 && (!tx || !rc); a++) {
-    if (a) await sleep(1500 * a);
-    try {
-      tx = tx || await rpc("eth_getTransactionByHash", [run.tx]);
-      rc = rc || await rpc("eth_getTransactionReceipt", [run.tx]);
-    } catch (e) { /* retry */ }
-  }
-  await sleep(800);
+  const tx = await rpc("eth_getTransactionByHash", [run.tx]);
+  const rc = await rpc("eth_getTransactionReceipt", [run.tx]);
+  await sleep(500);
   if (!tx || !rc) { console.log(`MISSING  ${run.id} ${run.tx}`); bad++; continue; }
   const blk = await rpc("eth_getBlockByNumber", [rc.blockNumber, false]);
-  const when = new Date(parseInt(blk.timestamp, 16) * 1000).toISOString();
+  const when = blk ? new Date(parseInt(blk.timestamp, 16) * 1000).toISOString() : "(block time n/a)";
   const ok = rc.status === "0x1";
   const tagged = tx.input.toLowerCase().includes(tagHex);
   const moves = rc.logs.filter((l) => l.topics[0] === TRANSFER && l.topics.length === 3).map((l) => {
