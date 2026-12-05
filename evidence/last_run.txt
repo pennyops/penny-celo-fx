@@ -22,5 +22,7 @@ OK       altana-pay             2026-12-04T10:24:33.000Z from 0x0d74d5 tag:n/a |
          https://celoscan.io/tx/0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88
 OK       altana-revoke          2026-12-04T10:24:59.000Z from 0x53187e tag:n/a | 0.004204 USDT 0xae8c1e->0xaf089b
          https://celoscan.io/tx/0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34
+OK       buy-rpc-read-dec5      2026-12-05T02:05:17.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
+         https://celoscan.io/tx/0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193
 
-all 12 transactions verified
+all 13 transactions verified
