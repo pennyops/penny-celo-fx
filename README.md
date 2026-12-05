@@ -64,6 +64,12 @@ Pay in a local stablecoin instead (the wallet needs only the token, no CELO):
 KEYFILE=./buyer.hex PAY_ASSET=0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D npx tsx src/buyer.ts   # wARS
 ```
 
+Or pay in USDC on Base (settled by the PayAI facilitator; self-test Dec 5: [0x1dde58f5...](https://basescan.org/tx/0x1dde58f55ce95d8daef12d138db8d9604ce8de6a435d7d053e465b3efdd1d55c)):
+
+```
+KEYFILE=./buyer.hex PAY_NETWORK=eip155:8453 PAY_ASSET=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 PAY_CAP=2000 RPC=https://mainnet.base.org npx tsx src/buyer.ts
+```
+
 Two things a client needs for the Permit2 options, both in `src/buyer.ts`: (1) opt the token in to the client's spend controls (`client.setSpendControls({ allowedAssets: [{ network, asset, maxAmountPerPayment }] })`); `@x402/core` otherwise drops non-default assets silently and falls back to USDC; (2) give `ExactEvmScheme` an RPC (`{ rpcUrl }`) so it can read the Permit2 allowance and sign the EIP-2612 permit that the facilitator sponsors.
 
 ## Altana smart agentic wallet (capped, revocable spending)
