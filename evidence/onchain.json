@@ -5,17 +5,109 @@
   "attribution_tag": "celo_3b6782d3d9e3",
   "note": "Every on-chain claim in the README is listed here. Run `node evidence/verify.mjs` to re-check each one against a public Celo RPC: status, sender, ERC-20 transfers, and whether the calldata carries the attribution tag.",
   "runs": [
-    {"id": "erc8004-register", "date": "2026-12-02", "command": "node src/register8004.ts", "what": "ERC-8004 register() -> agentId 10214", "tx": "0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05", "expect_tag": true},
-    {"id": "textile-buy-wars", "date": "2026-12-02", "command": "GO=1 node src/textile_swap.ts (USDT->wARS, rfq_L9c0YIgDG8ZLmpUM)", "what": "Textile FX conversion 1.1 USDT -> 1910.73 wARS", "tx": "0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389", "expect_tag": true},
-    {"id": "buy-rpc-read-1", "date": "2026-12-04", "command": "GO=1 node src/treasury_check.ts", "what": "x402 paid call on buy (Chainstack Celo RPC), 0.01 USDT", "tx": "0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2", "expect_tag": false},
-    {"id": "rebalance-read", "date": "2026-12-04", "command": "GO=1 node src/rebalance.ts (paid balance read)", "what": "x402 paid balance read before the rebalance decision, 0.01 USDT", "tx": "0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47", "expect_tag": false},
-    {"id": "rebalance-swap", "date": "2026-12-04", "command": "GO=1 node src/rebalance.ts (rfq_g8ND4O9XhFf9nhiC)", "what": "Rebalance: sold 1750 wARS for 1.002739 USDT on Textile FX", "tx": "0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c", "expect_tag": true},
-    {"id": "permit2-wars-selftest", "date": "2026-12-04", "command": "PAY_ASSET=wARS node src/buyer.ts (test buyer, 0 CELO)", "what": "Gasless 2 wARS x402 payment for /api/quote (Permit2 + EIP-2612, facilitator pays gas). Own test buyer, not revenue.", "tx": "0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897", "expect_tag": false},
-    {"id": "ar-quote-buy-1", "date": "2026-12-04", "command": "node src/ar_market.ts", "what": "15 wARS to AR Data Agent 0xb6d00A148AD63Fd9CCDd484B687c6012bA1561E1 (outside seller) for USD/ARS quotes", "tx": "0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b", "expect_tag": false},
-    {"id": "ar-quote-buy-guard", "date": "2026-12-04", "command": "node src/rebalance.ts (market guard)", "what": "15 wARS to AR Data Agent; Textile bid 1746.67 vs cripto 1742.95 (+0.21%, within 5%)", "tx": "0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393", "expect_tag": false},
-    {"id": "altana-grant-wars", "date": "2026-12-04", "command": "node altana/app/grant_wars.ts", "what": "Altana session grant, wARS only, 20 wARS/day", "tx": "0x34e682a0455cd5ddb710a2e85d7ff0eb68cbb75fa565d6aab6cc8820dabbe7f1", "expect_tag": false},
-    {"id": "altana-grant-usdt", "date": "2026-12-04", "command": "node altana/app/grant_usdt.ts", "what": "Altana session grant, USDT only, 0.05 USDT/day, 10-day expiry", "tx": "0xa51b3141fd8a754cdbbec0553942d53450be86d7e5fd08b1493d288819cf1625", "expect_tag": false},
-    {"id": "altana-pay", "date": "2026-12-04", "command": "SESSION_JSON=session_usdt.json node altana/app/pay.ts", "what": "x402 buy from the Altana wallet with the session key: 0.01 USDT to AR Data Agent", "tx": "0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88", "expect_tag": false},
-    {"id": "altana-revoke", "date": "2026-12-04", "command": "SESSION_JSON=session_usdt.json node altana/app/revoke.ts", "what": "Session revoked", "tx": "0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34", "expect_tag": false}
+    {
+      "id": "erc8004-register",
+      "date": "2026-12-02",
+      "command": "node src/register8004.ts",
+      "what": "ERC-8004 register() -> agentId 10214",
+      "tx": "0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05",
+      "expect_tag": true
+    },
+    {
+      "id": "textile-buy-wars",
+      "date": "2026-12-02",
+      "command": "GO=1 node src/textile_swap.ts (USDT->wARS, rfq_L9c0YIgDG8ZLmpUM)",
+      "what": "Textile FX conversion 1.1 USDT -> 1910.73 wARS",
+      "tx": "0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389",
+      "expect_tag": true
+    },
+    {
+      "id": "buy-rpc-read-1",
+      "date": "2026-12-04",
+      "command": "GO=1 node src/treasury_check.ts",
+      "what": "x402 paid call on buy (Chainstack Celo RPC), 0.01 USDT",
+      "tx": "0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2",
+      "expect_tag": false
+    },
+    {
+      "id": "rebalance-read",
+      "date": "2026-12-04",
+      "command": "GO=1 node src/rebalance.ts (paid balance read)",
+      "what": "x402 paid balance read before the rebalance decision, 0.01 USDT",
+      "tx": "0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47",
+      "expect_tag": false
+    },
+    {
+      "id": "rebalance-swap",
+      "date": "2026-12-04",
+      "command": "GO=1 node src/rebalance.ts (rfq_g8ND4O9XhFf9nhiC)",
+      "what": "Rebalance: sold 1750 wARS for 1.002739 USDT on Textile FX",
+      "tx": "0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c",
+      "expect_tag": true
+    },
+    {
+      "id": "permit2-wars-selftest",
+      "date": "2026-12-04",
+      "command": "PAY_ASSET=wARS node src/buyer.ts (test buyer, 0 CELO)",
+      "what": "Gasless 2 wARS x402 payment for /api/quote (Permit2 + EIP-2612, facilitator pays gas). Own test buyer, not revenue.",
+      "tx": "0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897",
+      "expect_tag": false
+    },
+    {
+      "id": "ar-quote-buy-1",
+      "date": "2026-12-04",
+      "command": "node src/ar_market.ts",
+      "what": "15 wARS to AR Data Agent 0xb6d00A148AD63Fd9CCDd484B687c6012bA1561E1 (outside seller) for USD/ARS quotes",
+      "tx": "0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b",
+      "expect_tag": false
+    },
+    {
+      "id": "ar-quote-buy-guard",
+      "date": "2026-12-04",
+      "command": "node src/rebalance.ts (market guard)",
+      "what": "15 wARS to AR Data Agent; Textile bid 1746.67 vs cripto 1742.95 (+0.21%, within 5%)",
+      "tx": "0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393",
+      "expect_tag": false
+    },
+    {
+      "id": "altana-grant-wars",
+      "date": "2026-12-04",
+      "command": "node altana/app/grant_wars.ts",
+      "what": "Altana session grant, wARS only, 20 wARS/day",
+      "tx": "0x34e682a0455cd5ddb710a2e85d7ff0eb68cbb75fa565d6aab6cc8820dabbe7f1",
+      "expect_tag": false
+    },
+    {
+      "id": "altana-grant-usdt",
+      "date": "2026-12-04",
+      "command": "node altana/app/grant_usdt.ts",
+      "what": "Altana session grant, USDT only, 0.05 USDT/day, 10-day expiry",
+      "tx": "0xa51b3141fd8a754cdbbec0553942d53450be86d7e5fd08b1493d288819cf1625",
+      "expect_tag": false
+    },
+    {
+      "id": "altana-pay",
+      "date": "2026-12-04",
+      "command": "SESSION_JSON=session_usdt.json node altana/app/pay.ts",
+      "what": "x402 buy from the Altana wallet with the session key: 0.01 USDT to AR Data Agent",
+      "tx": "0x69fa46f950c37c521580c22afa7e53fcc8e037c3387319eb081591c7da057a88",
+      "expect_tag": false
+    },
+    {
+      "id": "altana-revoke",
+      "date": "2026-12-04",
+      "command": "SESSION_JSON=session_usdt.json node altana/app/revoke.ts",
+      "what": "Session revoked",
+      "tx": "0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34",
+      "expect_tag": false
+    },
+    {
+      "id": "buy-rpc-read-dec5",
+      "date": "2026-12-05",
+      "command": "GO=1 node src/treasury_check.ts",
+      "what": "daily paid treasury read: 0.01 USDT x402 call on buy (Chainstack Celo RPC)",
+      "tx": "0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193",
+      "expect_tag": false
+    }
   ]
 }
