@@ -1,0 +1,261 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Penny FX Quote (Celo stablecoin corridors)",
+    "version": "1.0.0",
+    "description": "Pay-per-request FX quotes for Celo stablecoin corridors, priced from the public Textile FX tickers feed, plus an ERC-8021 attribution-tag checker for Celo transactions. Paid over x402: 0.001 USDC or USDT on Celo, 0.001 USDC on Base, or 2 wARS / 0.006 wBRL on Celo (Permit2, gas sponsored).",
+    "x-guidance": "Call GET /api/quote?from=USDT&to=wARS&amount=100 to convert an amount between two currencies (stablecoins such as USDT, USDC, cUSD, local stablecoins such as wARS, wBRL, cNGN, wMXN, wCOP, or CELO). The response gives rate (1 unit of from in to) and result (amount converted). GET /api/pairs (free) lists supported currencies. GET /api/attribution?tx=0x<hash> decodes the ERC-8021 attribution suffix of a Celo mainnet transaction. Quotes are indicative, not an offer to trade.",
+    "contact": {
+      "email": "pennyops@proton.me",
+      "url": "https://github.com/pennyops/penny-celo-fx"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://penny-celo-fx.netlify.app"
+    }
+  ],
+  "paths": {
+    "/api/quote": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "FX quote between two currencies (Celo corridors)",
+        "tags": [
+          "FX"
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001000"
+          },
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ]
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "source currency code, e.g. USDT, USDC, wARS, wBRL, cNGN, CELO",
+            "schema": {
+              "type": "string",
+              "description": "source currency code, e.g. USDT, USDC, wARS, wBRL, cNGN, CELO",
+              "example": "USDT"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "target currency code",
+            "schema": {
+              "type": "string",
+              "description": "target currency code",
+              "example": "wARS"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": false,
+            "description": "amount of the source currency, > 0",
+            "schema": {
+              "type": "string",
+              "description": "amount of the source currency, > 0",
+              "example": "100"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": "number",
+                      "description": "price of 1 unit of from in to"
+                    },
+                    "result": {
+                      "type": "number",
+                      "description": "amount * rate"
+                    },
+                    "path": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Textile tickers used (direct, inverse or crossed via USDT)"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "amount",
+                    "rate",
+                    "result"
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required"
+          },
+          "404": {
+            "description": "No route between the two currencies (see /api/pairs)"
+          }
+        }
+      }
+    },
+    "/api/attribution": {
+      "get": {
+        "operationId": "checkAttribution",
+        "summary": "ERC-8021 attribution-tag check for a Celo mainnet transaction",
+        "tags": [
+          "Celo"
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001000"
+          },
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ]
+        },
+        "parameters": [
+          {
+            "name": "tx",
+            "in": "query",
+            "required": true,
+            "description": "0x-prefixed 32-byte Celo transaction hash",
+            "schema": {
+              "type": "string",
+              "description": "0x-prefixed 32-byte Celo transaction hash",
+              "example": "0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attribution result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tx": {
+                      "type": "string"
+                    },
+                    "chain": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tagged": {
+                      "type": "boolean"
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "schemaId": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "app": {},
+                    "wallet": {},
+                    "service": {},
+                    "creditTo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "standard": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "tx",
+                    "tagged"
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required"
+          },
+          "404": {
+            "description": "tx not found on Celo mainnet"
+          }
+        }
+      }
+    },
+    "/api/pairs": {
+      "get": {
+        "operationId": "listPairs",
+        "summary": "Supported currencies and pairs (free)",
+        "tags": [
+          "FX"
+        ],
+        "responses": {
+          "200": {
+            "description": "Pairs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    }
+  }
+}
