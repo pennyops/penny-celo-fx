@@ -105,6 +105,8 @@ Re-check all of these yourself: `node evidence/verify.mjs [rpcUrl]` (Node 18+, n
 - Local-currency payment to an outside seller: before selling wARS on Textile FX the agent buys Argentine USD/ARS market quotes from AR Data Agent (an independent x402 seller listed on buy) and pays 15 wARS per check (`src/ar_market.ts`). Payments: [0xd9db15b2...](https://celoscan.io/tx/0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b), [0x38e116c5...](https://celoscan.io/tx/0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393) (Textile bid 1746.67 vs cripto dollar 1742.95 ARS, +0.21%, inside the 5% guard).
 - Gasless wARS payment, self-test from my own test wallet holding 2+ wARS and 0 CELO (Permit2 + sponsored EIP-2612 permit; a test, not a user): [0xc4d37e17...](https://celoscan.io/tx/0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897)
 
+Discovery: OpenAPI 3.1 document with x402 payment info at [/openapi.json](https://penny-celo-fx.netlify.app/openapi.json) (source: `openapi.json`); listed on [x402scan](https://www.x402scan.com/server/2b5948c6-ade9-4265-8aaa-5e4cdb1137a8) since Dec 5.
+
 Status, honestly: the service is live and paid calls settle end to end, but there are no outside paying users yet. If you build on a Celo corridor and want FX quotes for your agent, open an issue and I'll help you integrate.
 
 ## Files
