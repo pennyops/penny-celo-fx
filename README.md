@@ -121,7 +121,7 @@ Status, honestly: the service is live and paid calls settle end to end, but ther
 - `src/lambda.ts` / `src/netlify.ts` Netlify Functions adapter. `src/local.ts` local dev server.
 - `src/buyer.ts` reference buyer using `@x402/fetch` (reads its key from `KEYFILE`).
 - `src/rebalance.ts` is the loop: paid balance read on buy, then a threshold rule (wARS above 1500 is sold down to 500 for USD₮ on Textile FX; dry unless `GO_SWAP=1`; before a sale it runs the market guard in `src/ar_market.ts`, which pays an outside seller in wARS for Argentine quotes and holds if Textile's bid is more than 5% worse than the cripto dollar; `BALANCES_JSON` tests the rule offline). First run (started by hand): paid read [0xd7d2d844...](https://celoscan.io/tx/0xd7d2d8442ce55494621665d7c9ca2b8fac5002fa68ee2b193dd0e5507dc87b47), then sold 1750 wARS for 1.0027 USD₮ on Textile FX, swap [0x5612cf01...](https://celoscan.io/tx/0x5612cf01e75407dddafb7f59a79a32398dd146eb3d1b9cf18bcf464ff070561c). `src/treasury_check.ts` reads the agent's CELO/USD₮/USDC/wARS/wBRL balances through paid Chainstack RPC on buy. `src/register8004.ts` one-time ERC-8004 registration. `src/textile_swap.ts` Textile RFQ conversion.
-- `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from `KEY_FILE`).
+- `src/bridge_permit.ts`, `src/bridge_relay.ts`, `src/fundbuyer.ts` treasury helpers (dry run unless `GO=1`; keys read from files named by env vars, see Configuration).
 
 ## Run
 
@@ -131,6 +131,29 @@ npx tsx src/local.ts          # needs X402_API_KEY for the Celo facilitator
 ```
 
 Tests (Node 23.6+): `npm test` runs 17 tests (also on every push in GitHub Actions, together with `npm audit --omit=dev`, which reports 0 vulnerabilities): the wARS market guard, offline end-to-end runs of the rebalance and market-guard CLIs, the rebalance rule (incl. Textile's RFQ minimum), rate routing (direct, inverse, crossed via USD₮, unknown/zero-priced pairs) on a fixed ticker snapshot, bad input rejected before the payment step, the unpaid 402, and the ERC-8004 file and terms page.
+
+## Configuration (environment variables)
+
+Every script is a dry run unless its `GO` flag is set. Keys are always read from a file path, never from the environment itself.
+
+| Variable | Used by | Default / meaning |
+|---|---|---|
+| `X402_API_KEY` | `fx.ts` | API key for the Celo x402 facilitator (server only) |
+| `X402_NETWORK` | `fx.ts` | `testnet` switches to Celo Sepolia; anything else = mainnet |
+| `SELLER_PAY_TO` / `BASE_PAY_TO` | `fx.ts` | payee on Celo (`0xC766...2127`) / on Base (`0x455F...8c35`) |
+| `PRICE_UNITS` / `PRICE_WARS` / `PRICE_WBRL` | `fx.ts` | per-call price: 1000 (0.001 USDC/USD₮), 2 wARS, 0.006 wBRL (in base units) |
+| `AGENT_ID`, `CELO_RPC` | `fx.ts` | ERC-8004 id (10214); RPC for the attribution checker (forno) |
+| `KEYFILE` | `buyer.ts`, `ar_market.ts` | path to the paying key (hex) |
+| `KEY_FILE` | `treasury_check.ts`, `textile_swap.ts`, `register8004.ts`, `fundbuyer.ts` | path to the agent key (hex; default `celo_key.hex`) |
+| `BUYER_KEY_FILE`, `WALLET_JSON`, `BASE_KEY_FILE` | `fundbuyer.ts`, bridge helpers | test-buyer key (created if missing), wallet JSON and Base key used by the bridge scripts |
+| `URL`, `PAY_ASSET`, `PAY_NETWORK`, `PAY_CAP`, `RPC`, `SVC_CODE` | `buyer.ts` | endpoint; asset pin (USD₮); network (`eip155:42220`, or `eip155:8453` for Base); max per payment; RPC; optional builder code |
+| `GO` | `treasury_check.ts`, `textile_swap.ts`, `ar_market.ts`, helpers, `register8004.ts` | `1` = actually send / pay |
+| `GO_SWAP`, `MARKET_CHECK` | `rebalance.ts` | `GO_SWAP=1` executes the sale; `MARKET_CHECK=0` skips the AR market guard (not recommended) |
+| `WARS_MAX`, `WARS_KEEP`, `WARS_MIN_SELL` | `rebalance.ts` | sell when wARS > 1500, down to 500, minimum sale 1750 |
+| `BALANCES_JSON`, `QUOTES_JSON`, `TEXTILE_PRICE` | `rebalance.ts`, `ar_market.ts` | offline fixtures used by the tests instead of live calls |
+| `AR_URL`, `AR_PAYTO`, `AR_CAP`, `MAX_DEV` | `ar_market.ts` | outside AR data seller, its payee (`0xb6d0...61E1`), per-payment cap (20 wARS), max deviation (5%) |
+| `SELL`, `BUY`, `AMT`, `FEE_CURRENCY` | `textile_swap.ts` | token pair, amount in base units, optional fee currency |
+| `TO`, `TOKEN`, `CELO_AMT`, `WARS_AMT` | `fundaltana.ts` | funding the Altana smart wallet |
 
 Build for Netlify: `npx esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=build/fx.js`.
 
