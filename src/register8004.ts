@@ -6,7 +6,7 @@ import { celo } from 'viem/chains'
 import { withAttribution } from '@celo/attribution-tags'
 const REG = getAddress('0x8004A169FB4a3325136EB29fA0ceB6D2e539a432')
 const URI = 'https://penny-celo-fx.netlify.app/agent.json'
-const raw = readFileSync((process.env.KEY_FILE ?? 'celo_key.hex'), 'utf8').trim()
+const raw = readFileSync(process.env.KEY_FILE ?? 'celo_key.hex', 'utf8').trim()
 const agent = privateKeyToAccount((raw.startsWith('0x') ? raw : `0x${raw}`) as `0x${string}`)
 const abi = parseAbi(['function register(string agentURI) returns (uint256)', 'function balanceOf(address) view returns (uint256)'])
 const pub = createPublicClient({ chain: celo, transport: http('https://forno.celo.org') })
