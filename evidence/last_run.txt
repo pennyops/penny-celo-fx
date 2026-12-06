@@ -24,5 +24,7 @@ OK       altana-revoke          2026-12-04T10:24:59.000Z from 0x53187e tag:n/a |
          https://celoscan.io/tx/0x801fe75c647399edf7f4b34764629fd6bb088c121f5ba22fe59b3eb4a2021b34
 OK       buy-rpc-read-dec5      2026-12-05T02:05:17.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
          https://celoscan.io/tx/0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193
+OK       buy-rpc-read-1206      2026-12-06T02:00:19.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
+         https://celoscan.io/tx/0x7e64065e99b5b0a4572ea89e3766ac171e01ee78336d9f34d8a4caacab7361b2
 
-all 13 transactions verified
+all 14 transactions verified
