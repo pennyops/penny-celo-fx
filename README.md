@@ -18,7 +18,7 @@ Why it helps: an agent that needs a local-currency price normally signs up for a
 - Textile FX conversion you can reproduce: [Reproduce a Textile FX conversion](#reproduce-a-textile-fx-conversion).
 - Altana capped, revocable session wallet: grant, pay, revoke txs in [Altana](#altana-smart-agentic-wallet-capped-revocable-spending).
 - Quality: 17 offline tests + `npm audit` (0 production vulnerabilities) run in GitHub Actions on every push.
-- Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 13 from public Celo RPCs (rotating forno, Ankr and dRPC, since one node alone rate-limits) and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`). GitHub Actions also runs it on every push, so a broken claim fails CI.
+- Every transaction cited here is re-checkable: `node evidence/verify.mjs` reads all 14 from public Celo RPCs (rotating forno, Ankr and dRPC, since one node alone rate-limits) and prints status, sender, token transfers and whether the calldata carries the attribution tag (list: `evidence/onchain.json`, last output: `evidence/last_run.txt`). GitHub Actions also runs it on every push, so a broken claim fails CI.
 - Named outside paying user: none yet (stated honestly below).
 
 ## Endpoints
@@ -106,7 +106,7 @@ Re-check all of these yourself: `node evidence/verify.mjs [rpcUrl]` (Node 18+, n
 
 - ERC-8004 registration: `0xc25aedc60365d4a653ae7d3d5c31c8593b195898713af309e28de0ba6bf00e05`
 - Textile FX conversion (tagged): `0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389`
-- The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`; it runs once a day (Dec 5: [0x07b116eb...](https://celoscan.io/tx/0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193))
+- The agent as a buyer: it pays for its own Celo RPC on [buy](https://usebuy.ai/) (Chainstack route, 0.01 USD₮ per batch over x402) to read its float before rebalancing (`src/treasury_check.ts`). First paid call: `0xcae61b5ce337b7a82e5afd5a6e34ab9ef663e036970fca62b4c1ac125946c2f2`; it runs once a day (Dec 6: [0x7e64065e...](https://celoscan.io/tx/0x7e64065e99b5b0a4572ea89e3766ac171e01ee78336d9f34d8a4caacab7361b2); Dec 5: [0x07b116eb...](https://celoscan.io/tx/0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193))
 - x402 settlement self-test from my own test wallet (a test, not a user): `0x944c3e17f495ad882a8f481cf6f6acd56940351e1b1977847271e0023e60b599`
 - Local-currency payment to an outside seller: before selling wARS on Textile FX the agent buys Argentine USD/ARS market quotes from AR Data Agent (an independent x402 seller listed on buy) and pays 15 wARS per check (`src/ar_market.ts`). Payments: [0xd9db15b2...](https://celoscan.io/tx/0xd9db15b272ad5252a782c64e6cae9b6784a9f9a4e9035d28767fe33c3a73c27b), [0x38e116c5...](https://celoscan.io/tx/0x38e116c5f89ae28c565650cc130a2ad1f55d6f141f0ff45781b773e0a2f6e393) (Textile bid 1746.67 vs cripto dollar 1742.95 ARS, +0.21%, inside the 5% guard).
 - Gasless wARS payment, self-test from my own test wallet holding 2+ wARS and 0 CELO (Permit2 + sponsored EIP-2612 permit; a test, not a user): [0xc4d37e17...](https://celoscan.io/tx/0xc4d37e1794c973800a17da82b2063ed70168f8f00cfe7218804390eb29e60897)
