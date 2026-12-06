@@ -4,7 +4,7 @@ import { getAddress } from 'viem'
 import { mnemonicToAccount } from 'viem/accounts'
 const FROM = getAddress('0x455F7c3D91bD41B72060A23df0a291a1f9E88c35'), TO = getAddress('0xC766D0De525d2e39c1b21D2062E57D47cA4d2127')
 const USDC = getAddress('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'), AMT = process.env.AMT ?? '1500000'
-const j = JSON.parse(readFileSync((process.env.KEY_FILE ?? 'evm_wallet.json'), 'utf8'))
+const j = JSON.parse(readFileSync(process.env.WALLET_JSON ?? 'evm_wallet.json', 'utf8'))
 const acct = mnemonicToAccount(j.mnemonic, { path: j.path })
 if (acct.address !== FROM) throw new Error('key mismatch')
 const q = await (await fetch('https://api.relay.link/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
