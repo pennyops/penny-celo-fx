@@ -26,5 +26,7 @@ OK       buy-rpc-read-dec5      2026-12-05T02:05:17.000Z from 0x0d74d5 tag:n/a |
          https://celoscan.io/tx/0x07b116ebbbdaaeda74f7968fec8cf9bd5ef864c064f63ae853c350fcafed0193
 OK       buy-rpc-read-1206      2026-12-06T02:00:19.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
          https://celoscan.io/tx/0x7e64065e99b5b0a4572ea89e3766ac171e01ee78336d9f34d8a4caacab7361b2
+OK       buy-rpc-read-1207      2026-12-07T02:08:02.000Z from 0x0d74d5 tag:n/a | 0.01 USDT 0xc766d0->0x20faac
+         https://celoscan.io/tx/0x14f044cc8f6c7a62ffcba5965e033b7081c527893cd1204aa6b99f99f431998f
 
-all 14 transactions verified
+all 15 transactions verified
