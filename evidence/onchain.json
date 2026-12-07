@@ -116,6 +116,14 @@
       "what": "daily paid treasury read: 0.01 USDT x402 call on buy (Chainstack Celo RPC)",
       "tx": "0x7e64065e99b5b0a4572ea89e3766ac171e01ee78336d9f34d8a4caacab7361b2",
       "expect_tag": false
+    },
+    {
+      "id": "buy-rpc-read-1207",
+      "date": "2026-12-07",
+      "command": "GO=1 node src/treasury_check.ts",
+      "what": "daily paid treasury read: 0.01 USDT x402 call on buy (Chainstack Celo RPC)",
+      "tx": "0x14f044cc8f6c7a62ffcba5965e033b7081c527893cd1204aa6b99f99f431998f",
+      "expect_tag": false
     }
   ]
 }
