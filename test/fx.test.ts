@@ -60,9 +60,19 @@ test('rate: same currency, unknown and zero-priced pairs', () => {
   assert.equal(rate(SNAP, 'USDT', 'BAD'), null)
 })
 
-test('unpaid quote returns a 402 (contacts the x402 facilitator)', async () => {
+test('unpaid quote returns a 402 with x402 v2 bazaar output example (contacts the x402 facilitator)', async () => {
   const r = await app.request('/api/quote?from=USDT&to=NGN&amount=10', { headers: { accept: 'application/json' } })
   assert.equal(r.status, 402)
+  const body = await r.json()
+  assert.ok(body?.extensions?.bazaar?.info?.output?.example, 'quote 402 must include bazaar output example')
+})
+
+test('unpaid attribution returns a 402 with x402 v2 bazaar output example', async () => {
+  const tx = '0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389'
+  const r = await app.request(`/api/attribution?tx=${tx}`, { headers: { accept: 'application/json' } })
+  assert.equal(r.status, 402)
+  const body = await r.json()
+  assert.ok(body?.extensions?.bazaar?.info?.output?.example, 'attribution 402 must include bazaar output example')
 })
 
 // Rebalance rule (src/rebalance.ts): pure function, no network.
