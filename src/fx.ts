@@ -27,6 +27,81 @@ const baseFacilitator = new HTTPFacilitatorClient({ url: 'https://facilitator.pa
 const server = new x402ResourceServer(MAINNET ? [facilitator, baseFacilitator] : facilitator)
 server.register('eip155:*', new ExactEvmScheme())
 
+const quoteBazaar = {
+  info: {
+    input: {
+      type: 'http',
+      method: 'GET',
+      queryParams: { from: 'USDT', to: 'NGN', amount: '100' },
+    },
+    output: {
+      type: 'json',
+      example: {
+        from: 'USDT',
+        to: 'NGN',
+        amount: 100,
+        rate: 1500,
+        result: 150000,
+        path: ['USDT_NGN'],
+        source: 'textile',
+        at: '2026-12-28T00:00:00.000Z',
+      },
+    },
+  },
+  schema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      input: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', const: 'http' },
+          method: { type: 'string', const: 'GET' },
+        },
+        required: ['type', 'method'],
+      },
+      output: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', const: 'json' },
+          example: { type: 'object' },
+        },
+        required: ['type', 'example'],
+      },
+    },
+    required: ['input', 'output'],
+  },
+}
+
+const attributionBazaar = {
+  info: {
+    input: {
+      type: 'http',
+      method: 'GET',
+      queryParams: { tx: '0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389' },
+    },
+    output: {
+      type: 'json',
+      example: {
+        tx: '0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389',
+        chain: 'celo',
+        from: '0x0000000000000000000000000000000000000000',
+        to: '0x0000000000000000000000000000000000000000',
+        tagged: true,
+        codes: [],
+        schemaId: 0,
+        app: null,
+        wallet: null,
+        service: null,
+        creditTo: '0x0000000000000000000000000000000000000000',
+        standard: 'ERC-8021',
+        at: '2026-12-28T00:00:00.000Z',
+      },
+    },
+  },
+  schema: quoteBazaar.schema,
+}
+
 const routes = {
   'GET /api/quote': {
     accepts: [{ scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
@@ -41,14 +116,23 @@ const routes = {
         { scheme: 'exact', network: NET.caip2, payTo: PAY_TO,
           price: { amount: process.env.PRICE_WBRL ?? '6000000000000000', asset: '0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0',
             extra: { name: 'Real Brasile\u00f1o', version: '1', assetTransferMethod: 'permit2' } } }] : [])],
-    ...(MAINNET ? { extensions: { eip2612GasSponsoring: { info: { description: 'The facilitator sponsors the EIP-2612 permit to Permit2.', version: '1' } } } } : {}),
+    extensions: {
+      bazaar: quoteBazaar,
+      ...(MAINNET ? { eip2612GasSponsoring: { info: { description: 'The facilitator sponsors the EIP-2612 permit to Permit2.', version: '1' } } } : {}),
+    },
     description: 'Live FX quote between two currencies (stablecoins, local fiat stablecoins, CELO) from the Textile tickers feed. Query: from, to, amount.',
     mimeType: 'application/json',
   },
 }
 // Same payment options for the attribution checker (own computation, read from Celo RPC).
-;(routes as any)['GET /api/attribution'] = { ...routes['GET /api/quote'],
-  description: 'ERC-8021 attribution-tag check for a Celo mainnet tx: decodes the data suffix (also inside ERC-4337 bundles and relayed intents) and returns codes, app/wallet/service roles and the account to credit. Query: tx=0x<hash>.' }
+;(routes as any)['GET /api/attribution'] = {
+  ...routes['GET /api/quote'],
+  extensions: {
+    ...routes['GET /api/quote'].extensions,
+    bazaar: attributionBazaar,
+  },
+  description: 'ERC-8021 attribution-tag check for a Celo mainnet tx: decodes the data suffix (also inside ERC-4337 bundles and relayed intents) and returns codes, app/wallet/service roles and the account to credit. Query: tx=0x<hash>.',
+}
 
 export type Ticker = { ticker_id: string; base_currency: string; target_currency: string; last_price: string; bid: string; ask: string; base_volume: string }
 async function tickers(): Promise<Ticker[]> {

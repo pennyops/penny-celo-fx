@@ -15,3 +15,15 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - name: re-check every cited Celo tx on-chain
         run: node evidence/verify.mjs
+
+  x402-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Live x402 & ERC-8004 preflight check (Celo + Base)
+        uses: boowenchen/sidecoo-celo-verify402@v1
+        with:
+          urls: |
+            https://penny-celo-fx.netlify.app/api/quote
+            https://penny-celo-fx.netlify.app/api/attribution?tx=0x615226a3b32a677d41d47a1858da960e976449b8877617cd2cc7521b6fa31389
+          agent-cards: https://penny-celo-fx.netlify.app/agent.json
+          fail-on: BLOCK
